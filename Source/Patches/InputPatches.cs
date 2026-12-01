@@ -57,6 +57,13 @@ internal static class InputPatches
     [HarmonyPrefix]
     private static bool GetAction(ref InputKey key, ref InputAction __result)
     {
+        // R.E.P.O. 0.5 clicks menu buttons through UIClick; in VR that is the trigger of the pointing hand
+        if (key == InputKey.UIClick && XRRayInteractorManager.Instance is { } pointers)
+        {
+            __result = pointers.ActiveUIPress;
+            return false;
+        }
+
         var bindings = Enum.GetNames(typeof(InputKey)).Length;
 
         try

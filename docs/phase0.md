@@ -60,3 +60,10 @@ parameters, and runs every transpiler on the game's real IL. Full output: [patch
 
 - [x] Full list of compile breaks
 - [x] Patch map with every target classified
+
+## Found in headset testing (Phase 1)
+
+InputKeys added in 0.5 with no VR action yet (they fall back to the vanilla keyboard/mouse binding):
+`ChatConfirm`, `UINavigate`, `UITabLeft`, `UITabRight`, `PushPull`, `VehicleAccelerate`, `VehicleBrake`,
+`VehicleDriftLeft`, `VehicleDriftRight`, `VehicleExit`, `VehicleGrab`, `ExpressionWheel`.
+`UIClick` is mapped to the pointing hand's trigger. The rest belong with the Phase 2 vehicle and UI work.

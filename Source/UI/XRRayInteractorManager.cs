@@ -46,6 +46,12 @@ public class XRRayInteractorManager : MonoBehaviour
     private static InputAction UIPress(XRRayInteractor interactor) =>
         interactor.uiPressInput.inputActionReferencePerformed.action;
 
+    /// <summary>
+    /// UI press of the hand that is pointing. Pressing the other hand's trigger makes that hand active first
+    /// (performed callback), so either trigger clicks.
+    /// </summary>
+    public InputAction ActiveUIPress => UIPress(GetActiveInteractor());
+
     public void SetVisible(bool visible)
     {
         leftInteractor.GetComponent<XRInteractorLineVisual>().enabled = visible;
