@@ -20,10 +20,16 @@ foreach ($required in "$bin\RepoXR.dll", "$bin\RepoXR.Preload.dll", "$assets\rep
 $patcher = Join-Path $Profile "BepInEx\patchers\$Folder\RepoXR"
 $plugin = Join-Path $Profile "BepInEx\plugins\$Folder\RepoXR"
 
-# Back up outside BepInEx, so BepInEx never loads the old copy
-$backup = Join-Path $repo "..\backup\$Folder-$(Get-Date -Format yyyyMMdd-HHmmss)"
+# Back up outside BepInEx, so BepInEx never loads the old copy. Only the first install is backed up (the original
+# mod); later installs just replace our own previous dev build.
+$backupRoot = Join-Path $repo "..\backup"
+$firstInstall = -not (Get-ChildItem $backupRoot -Directory -Filter "$Folder-*" -ErrorAction SilentlyContinue)
+$backup = Join-Path $backupRoot "$Folder-$(Get-Date -Format yyyyMMdd-HHmmss)"
 foreach ($dir in (Split-Path $patcher), (Split-Path $plugin)) {
-    if (Test-Path $dir) {
+    if ((Test-Path $dir) -and -not $firstInstall) {
+        Remove-Item $dir -Recurse -Force
+    }
+    elseif (Test-Path $dir) {
         $kind = Split-Path (Split-Path $dir) -Leaf
         New-Item -ItemType Directory -Force (Join-Path $backup $kind) | Out-Null
         Move-Item $dir (Join-Path $backup $kind)
@@ -38,7 +44,7 @@ Copy-Item "$assets\RuntimeDeps\UnityOpenXR.dll", "$assets\RuntimeDeps\openxr_loa
 Copy-Item "$bin\RepoXR.dll" $plugin
 Copy-Item "$assets\repoxrassets" $plugin
 Copy-Item "$assets\Addressables" $plugin -Recurse
-Copy-Item "$assets\RuntimeDeps\Unity.XR.*.dll" "$plugin\RuntimeDeps"
+Get-ChildItem "$assets\RuntimeDeps\*.dll" -Exclude "UnityOpenXR.dll", "openxr_loader.dll" | Copy-Item -Destination "$plugin\RuntimeDeps"
 
 Write-Host "Installed into $Profile"
 if (Test-Path $backup) { Write-Host "Previous install moved to $(Resolve-Path $backup)" }
