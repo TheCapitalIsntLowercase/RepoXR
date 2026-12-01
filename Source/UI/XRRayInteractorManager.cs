@@ -3,7 +3,10 @@ using RepoXR.Assets;
 using RepoXR.Input;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.XR.Interaction.Toolkit;
+using UnityEngine.InputSystem.XR;
+using UnityEngine.XR.Interaction.Toolkit.Inputs.Readers;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
+using UnityEngine.XR.Interaction.Toolkit.Interactors.Visuals;
 
 namespace RepoXR.UI;
 
@@ -13,32 +16,30 @@ public class XRRayInteractorManager : MonoBehaviour
 
     private XRRayInteractor leftInteractor;
     private XRRayInteractor rightInteractor;
-    private ActionBasedController leftActions;
-    private ActionBasedController rightActions;
     private LineRenderer leftRenderer;
     private LineRenderer rightRenderer;
 
     private ActiveController activeController;
-    
+
     private void Awake()
     {
         Instance = this;
-        
-        (leftActions, leftInteractor, leftRenderer) = CreateInteractorController("Left");
-        (rightActions, rightInteractor, rightRenderer) = CreateInteractorController("Right");
-        
-        leftActions.uiPressAction.action.performed += LeftControllerPressed;
-        rightActions.uiPressAction.action.performed += RightControllerPressed;
-        
+
+        (leftInteractor, leftRenderer) = CreateInteractorController("Left");
+        (rightInteractor, rightRenderer) = CreateInteractorController("Right");
+
+        leftInteractor.uiPressInput.inputActionPerformed.performed += LeftControllerPressed;
+        rightInteractor.uiPressInput.inputActionPerformed.performed += RightControllerPressed;
+
         UpdateActiveController(ActiveController.Right);
     }
 
     private void OnDestroy()
     {
         Instance = null;
-        
-        leftActions.uiPressAction.action.performed -= LeftControllerPressed;
-        rightActions.uiPressAction.action.performed -= RightControllerPressed;
+
+        leftInteractor.uiPressInput.inputActionPerformed.performed -= LeftControllerPressed;
+        rightInteractor.uiPressInput.inputActionPerformed.performed -= RightControllerPressed;
     }
 
     public void SetVisible(bool visible)
@@ -65,7 +66,7 @@ public class XRRayInteractorManager : MonoBehaviour
 
     public Vector2 GetUIHitPosition(RectTransform? rect)
     {
-        var (interactor, _) = GetActiveInteractor();
+        var interactor = GetActiveInteractor();
         if (!interactor.TryGetCurrentUIRaycastResult(out var result))
             return Vector2.one * -1000;
 
@@ -79,7 +80,7 @@ public class XRRayInteractorManager : MonoBehaviour
 
     public RectTransform GetUIHitRectTransform()
     {
-        var (interactor, _) = GetActiveInteractor();
+        var interactor = GetActiveInteractor();
         return !interactor.TryGetCurrentUIRaycastResult(out var result)
             ? HUDCanvas.instance.GetComponent<RectTransform>()
             : result.gameObject.GetComponent<RectTransform>();
@@ -87,26 +88,22 @@ public class XRRayInteractorManager : MonoBehaviour
 
     public bool GetTriggerDown()
     {
-        var (_, actions) = GetActiveInteractor();
-        return actions.uiPressAction.action.WasPressedThisFrame();
+        return GetActiveInteractor().uiPressInput.inputActionPerformed.WasPressedThisFrame();
     }
 
     public bool GetTriggerButton()
     {
-        var (_, actions) = GetActiveInteractor();
-        return actions.uiPressAction.action.IsPressed();
+        return GetActiveInteractor().uiPressInput.inputActionPerformed.IsPressed();
     }
 
     public float GetUIScrollX()
     {
-        var (_, actions) = GetActiveInteractor();
-        return actions.uiScrollAction.action.ReadValue<Vector2>().x;
+        return GetActiveInteractor().uiScrollInput.ReadValue().x;
     }
 
     public float GetUIScrollY()
     {
-        var (_, actions) = GetActiveInteractor();
-        return actions.uiScrollAction.action.ReadValue<Vector2>().y;
+        return GetActiveInteractor().uiScrollInput.ReadValue().y;
     }
 
     private void UpdateActiveController(ActiveController newValue)
@@ -169,17 +166,17 @@ public class XRRayInteractorManager : MonoBehaviour
         };
     }
 
-    public (XRRayInteractor, ActionBasedController) GetActiveInteractor()
+    public XRRayInteractor GetActiveInteractor()
     {
         return activeController switch
         {
-            ActiveController.Left => (leftInteractor, leftActions),
-            ActiveController.Right => (rightInteractor, rightActions),
+            ActiveController.Left => leftInteractor,
+            ActiveController.Right => rightInteractor,
             _ => throw new ArgumentOutOfRangeException()
         };
     }
-    
-    private (ActionBasedController, XRRayInteractor, LineRenderer) CreateInteractorController(string hand)
+
+    private (XRRayInteractor, LineRenderer) CreateInteractorController(string hand)
     {
         var go = new GameObject($"{hand} Controller")
         {
@@ -190,7 +187,10 @@ public class XRRayInteractorManager : MonoBehaviour
             layer = 5
         };
 
-        var controller = go.AddComponent<ActionBasedController>();
+        // Inactive while configuring, so the interactor's OnEnable sees the inputs below
+        go.SetActive(false);
+
+        AddTracking(go.AddComponent<TrackedPoseDriver>(), hand);
         var interactor = go.AddComponent<XRRayInteractor>();
         var visual = go.AddComponent<XRInteractorLineVisual>();
         var renderer = go.GetComponent<LineRenderer>();
@@ -217,49 +217,46 @@ public class XRRayInteractorManager : MonoBehaviour
         renderer.sortingOrder = 4;
 
         renderer.material = AssetCollection.DefaultLine;
-        
-        AddActionBasedControllerBinds(controller, hand);
-        
-        return (controller, interactor, renderer);
+
+        // XRI 3 replaced ActionBasedController: the pose comes from a TrackedPoseDriver, the buttons from input readers
+        interactor.selectInput = Button(hand, "Select");
+        interactor.activateInput = Button(hand, "Activate");
+        interactor.uiPressInput = Button(hand, "UI Press");
+        interactor.uiScrollInput = Value<Vector2>(hand, "UI Scroll");
+
+        go.SetActive(true);
+
+        return (interactor, renderer);
     }
 
-    private static void AddActionBasedControllerBinds(ActionBasedController controller, string hand)
+    private static void AddTracking(TrackedPoseDriver driver, string hand)
     {
-        controller.enableInputTracking = true;
-        controller.positionAction =
-            new InputActionProperty(hand == "Left"
-                ? Actions.Instance.LeftHandPosition
-                : Actions.Instance.RightHandPosition);
-        controller.rotationAction =
-            new InputActionProperty(hand == "Left"
-                ? Actions.Instance.LeftHandRotation
-                : Actions.Instance.RightHandRotation);
-        controller.trackingStateAction = new InputActionProperty(hand == "Left"
-            ? Actions.Instance.LeftHandTrackingState
-            : Actions.Instance.RightHandTrackingState);
-
-        controller.enableInputActions = true;
-        controller.selectAction = new InputActionProperty(AssetCollection.DefaultXRActions.FindAction($"{hand}/Select"));
-        controller.selectActionValue =
-            new InputActionProperty(AssetCollection.DefaultXRActions.FindAction($"{hand}/Select Value"));
-        controller.activateAction =
-            new InputActionProperty(AssetCollection.DefaultXRActions.FindAction($"{hand}/Activate"));
-        controller.activateActionValue =
-            new InputActionProperty(AssetCollection.DefaultXRActions.FindAction($"{hand}/Activate Value"));
-        controller.uiPressAction = new InputActionProperty(AssetCollection.DefaultXRActions.FindAction($"{hand}/UI Press"));
-        controller.uiPressActionValue =
-            new InputActionProperty(AssetCollection.DefaultXRActions.FindAction($"{hand}/UI Press Value"));
-        controller.uiScrollAction =
-            new InputActionProperty(AssetCollection.DefaultXRActions.FindAction($"{hand}/UI Scroll"));
-        controller.rotateAnchorAction =
-            new InputActionProperty(AssetCollection.DefaultXRActions.FindAction($"{hand}/Rotate Anchor"));
-        controller.translateAnchorAction =
-            new InputActionProperty(AssetCollection.DefaultXRActions.FindAction($"{hand}/Translate Anchor"));
-        controller.scaleToggleAction =
-            new InputActionProperty(AssetCollection.DefaultXRActions.FindAction($"{hand}/Scale Toggle"));
-        controller.scaleDeltaAction =
-            new InputActionProperty(AssetCollection.DefaultXRActions.FindAction($"{hand}/Scale Delta"));
+        var left = hand == "Left";
+        driver.positionInput = new InputActionProperty(left ? Actions.Instance.LeftHandPosition : Actions.Instance.RightHandPosition);
+        driver.rotationInput = new InputActionProperty(left ? Actions.Instance.LeftHandRotation : Actions.Instance.RightHandRotation);
+        driver.trackingStateInput = new InputActionProperty(left ? Actions.Instance.LeftHandTrackingState : Actions.Instance.RightHandTrackingState);
     }
+
+    private static InputAction XRAction(string hand, string name)
+    {
+        // Readers in InputActionReference mode don't enable the action themselves (ActionBasedController used to)
+        var action = AssetCollection.DefaultXRActions.FindAction($"{hand}/{name}", true);
+        action.Enable();
+        return action;
+    }
+
+    private static XRInputButtonReader Button(string hand, string name) => new()
+    {
+        inputSourceMode = XRInputButtonReader.InputSourceMode.InputActionReference,
+        inputActionReferencePerformed = InputActionReference.Create(XRAction(hand, name)),
+        inputActionReferenceValue = InputActionReference.Create(XRAction(hand, $"{name} Value"))
+    };
+
+    private static XRInputValueReader<T> Value<T>(string hand, string name) where T : struct => new()
+    {
+        inputSourceMode = XRInputValueReader.InputSourceMode.InputActionReference,
+        inputActionReference = InputActionReference.Create(XRAction(hand, name))
+    };
 
     private enum ActiveController
     {

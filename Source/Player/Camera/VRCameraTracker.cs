@@ -7,7 +7,7 @@ namespace RepoXR.Player.Camera;
 
 public class VRCameraTracker : TrackedPoseDriver
 {
-    public override void Awake()
+    protected override void Awake()
     {
         base.Awake();
 
@@ -16,7 +16,7 @@ public class VRCameraTracker : TrackedPoseDriver
         trackingStateInput = new InputActionProperty(Actions.Instance.HeadTrackingState);
     }
 
-    public override void SetLocalTransform(Vector3 newPosition, Quaternion newRotation)
+    protected override void SetLocalTransform(Vector3 newPosition, Quaternion newRotation)
     {
         var rotation = newRotation;
 

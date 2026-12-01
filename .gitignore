@@ -8,3 +8,8 @@
 # tool build output
 tools/**/bin/
 tools/**/obj/
+
+# Unity build output (tools/build-assets.ps1)
+/deps/
+/assets-out/
+/assets-build.log

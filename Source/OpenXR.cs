@@ -388,7 +388,7 @@ internal static class OpenXR
             }
 
             xrGeneralSettings.InitXRSDK();
-            xrGeneralSettings.Start();
+            xrGeneralSettings.StartXRSDK();
 
             var displays = new List<XRDisplaySubsystem>();
             SubsystemManager.GetInstances(displays);

@@ -82,9 +82,13 @@ internal static class AssetCollection
             return false;
         }
 
-        // Load translations
-        Addressables.LoadContentCatalogAsync(Path.Combine(AddressablesPath, "catalog_0.1.json"), true)
-            .WaitForCompletion();
+        // Load translations. R.E.P.O. on Unity 6 (Addressables 2) only reads binary catalogs.
+        // Not auto-released: the handle must stay valid to read its status
+        var catalog = Addressables.LoadContentCatalogAsync(Path.Combine(AddressablesPath, "catalog_0.1.bin"), false);
+        catalog.WaitForCompletion();
+        if (catalog.Status != AsyncOperationStatus.Succeeded)
+            Logger.LogError("Failed to load RepoXR's Addressables catalog; translated VR texts will be missing");
+        catalog.Release();
 
         OpenXRFeatures = assetBundle.LoadAsset<OpenXRFeaturePack>("OpenXRFeatures");
 

@@ -6,38 +6,19 @@
 
 | Status | Count |
 |---|---|
-| Gone | 11 |
-| Broken | 14 |
+| Broken | 7 |
 | NoEffect | 9 |
 | Unverified | 5 |
-| Ok | 215 |
+| Ok | 227 |
 
 | Status | Patch | Kind | Target | Detail |
 |---|---|---|---|---|
-| Gone | `CameraEffectsPatches.DisableShakeMenu` | Prefix | `?` | Ambiguous match found for 'CameraShake Void Shake(Single, Single)'. |
-| Gone | `InputPatches.InputToggleGet` | Prefix | `?` | Ambiguous match found for 'InputManager Boolean InputToggleGet(InputKey)'. |
-| Gone | `MenuPageSavesPatches.OnConfirm` | Postfix | `?` | Could not load type 'MenuPageSavesRename' from assembly 'Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null'. |
-| Gone | `MenuPageSavesPatches.OnExitPage` | Postfix | `?` | Could not load type 'MenuPageSavesRename' from assembly 'Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null'. |
-| Gone | `MenuTextInputPatches.OnCreateServerButtonConfirm` | Postfix | `?` | Could not load type 'MenuPageServerListCreateNew' from assembly 'Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null'. |
-| Gone | `MenuTextInputPatches.OnCreateServerButtonExit` | Postfix | `?` | Could not load type 'MenuPageServerListCreateNew' from assembly 'Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null'. |
-| Gone | `MenuTextInputPatches.OnSearchServerButtonConfirm` | Postfix | `?` | Could not load type 'MenuPageServerListSearch' from assembly 'Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null'. |
-| Gone | `MenuTextInputPatches.OnSearchServerButtonExit` | Postfix | `?` | Could not load type 'MenuPageServerListSearch' from assembly 'Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null'. |
-| Gone | `PasswordMenuPatches.TextCursorPatch` | Transpiler | `MenuPagePassword.PasswordTextSet` | target method not found |
-| Gone | `PostProcessingPatches.PostProcessingPatch` | Postfix | `PostProcessing.Start` | target method not found |
-| Gone | `UIPatches.UIMouseGetLocalPositionWithinRectTransformPatch` | Prefix | `?` | Ambiguous match found for 'SemiFunc UnityEngine.Vector2 UIMouseGetLocalPositionWithinRectTransform(UnityEngine.RectTransform)'. |
 | Broken | `DebugPatches.InjectVRTextPatch` | Transpiler | `DebugTesterUI.OnGUI` | Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index') |
-| Broken | `EnemyCeilingEyePatches.SetCameraSoftRotationPatch` | Transpiler | `EnemyCeilingEye.Update` | Ambiguous match in Harmony patch for CameraAim:AimTargetSoftSet |
-| Broken | `EnemyHeartHuggerPatches.LookAtPatch` | Transpiler | `EnemyHeartHugger.JumpScareAtChompStartForceLookAtHead` | Ambiguous match in Harmony patch for CameraAim:AimTargetSoftSet |
-| Broken | `InputPatches.InputDisplayGetString` | Prefix | `InputManager.InputDisplayGetString` | parameter 'action' not in target; parameter 'bindingIndex' not in target |
-| Broken | `InputPatches.NoUnderlinePatch` | Prefix | `InputManager.InputDisplayReplaceTags` | __result on void target |
-| Broken | `ItemGumballPatches.LookAtPatch` | Transpiler | `GumballValuable.CameraAimAndZoom` | Ambiguous match in Harmony patch for CameraAim:AimTargetSoftSet |
 | Broken | `ItemVehiclePatches.ApplyVehicleDriftPatch` | Transpiler | `ItemVehicle.ApplyVehicleDrift` | Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index') |
 | Broken | `ItemVehiclePatches.ApplyVehicleSteeringPatch` | Transpiler | `ItemVehicle.ApplyVehicleSteering` | Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index') |
 | Broken | `ItemVehiclePatches.UpdateSteeringPatch` | Transpiler | `ItemVehicle.UpdateSteering` | Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index') |
-| Broken | `MapToolPatches.NoShakePatch` | Transpiler | `MapToolController.Update` | Ambiguous match in Harmony patch for CameraShake:Shake |
 | Broken | `PhysGrabberPatches.DisableTurningPatch` | Transpiler | `PhysGrabber.ObjectTurning` | Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index') |
 | Broken | `PhysGrabberPatches.ObjectTurningPatches` | Transpiler | `PhysGrabber.ObjectTurning` | Offset and length were out of bounds for the array or count is greater than the number of elements from index to the end of the source collection. |
-| Broken | `PhysGrabberUniversalPatches.HandBasedTumbleClimbPatch` | Transpiler | `PhysGrabber.GrabStateClimb` | Ambiguous match in Harmony patch for UnityEngine.Quaternion:Angle |
 | Broken | `ValuableArcticSnowBikePatches.BikeHandSteeringPatch` | Transpiler | `ValuableArcticSnowBike.UpdateSteering` | Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index') |
 | NoEffect | `InputPatches.MenuElementSliderPlayerMicGainSteamMouseInputs` | Transpiler | `MenuElementSliderPlayerMicGainSteam.Update` | output identical to original IL |
 | NoEffect | `InputPatches.PatchHoverLogicMouseInputs` | Transpiler | `MenuButton.HoverLogic` | output identical to original IL |
@@ -66,6 +47,7 @@
 | Ok | `CameraEffectsPatches.CameraGlitchUpgradeFeedback` | Postfix | `CameraGlitch.PlayUpgrade` |  |
 | Ok | `CameraEffectsPatches.DisableCameraCrouchNoise` | Postfix | `CameraCrouchNoise.Start` |  |
 | Ok | `CameraEffectsPatches.DisableCameraNoise` | Postfix | `CameraNoise.Awake` |  |
+| Ok | `CameraEffectsPatches.DisableShakeMenu` | Prefix | `CameraShake.Shake(Single, Single, Single)` |  |
 | Ok | `CameraEffectsPatches.ReduceCameraBob` | Transpiler | `CameraBob.Update` | 435 -> 439 instructions |
 | Ok | `CameraEffectsPatches.ReduceCameraJump` | Transpiler | `CameraJump.Update` | 158 -> 162 instructions |
 | Ok | `CameraEffectsPatches.ReduceCameraShake` | Transpiler | `CameraShake.ShakeMultiplier` | 7 -> 9 instructions |
@@ -94,6 +76,8 @@
 | Ok | `CrouchPatches.KeepCrouchTogglePatch` | Transpiler | `PlayerController.Update` | 531 -> 531 instructions |
 | Ok | `EnemyBeamerPatches.BeamerLaserHaptic` | Postfix | `EnemyBeamer.LaserLogic` |  |
 | Ok | `EnemyCeilingEyePatches.EyeAttachHapticFeedback` | Postfix | `EnemyCeilingEye.Update` |  |
+| Ok | `EnemyCeilingEyePatches.SetCameraSoftRotationPatch` | Transpiler | `EnemyCeilingEye.Update` | 171 -> 183 instructions |
+| Ok | `EnemyHeartHuggerPatches.LookAtPatch` | Transpiler | `EnemyHeartHugger.JumpScareAtChompStartForceLookAtHead` | 74 -> 77 instructions |
 | Ok | `EnemyOnScreenPatches.LogicPatch` | Transpiler | `EnemyOnScreen.Logic [Enumerator]` | 276 -> 276 instructions |
 | Ok | `EnemyOoglyPatches.LookAtPatch` | Transpiler | `EnemyOogly.UpdateEvilEyesTimer` | 36 -> 39 instructions |
 | Ok | `EnemySlowMouthPatches.PukeHaptics` | Postfix | `EnemySlowMouthAttached.StatePuke` |  |
@@ -115,10 +99,13 @@
 | Ok | `InputPatches.GetMovementY` | Prefix | `InputManager.GetMovementY` |  |
 | Ok | `InputPatches.GetScrollY` | Prefix | `InputManager.GetScrollY` |  |
 | Ok | `InputPatches.InputDisplayGet` | Prefix | `InputManager.InputDisplayGet` |  |
+| Ok | `InputPatches.InputDisplayGetString` | Prefix | `InputManager.InputDisplayGetString` |  |
+| Ok | `InputPatches.InputToggleGet` | Prefix | `InputManager.InputToggleGet(InputKey)` |  |
 | Ok | `InputPatches.KeyDown` | Prefix | `InputManager.KeyDown` |  |
 | Ok | `InputPatches.KeyHold` | Prefix | `InputManager.KeyHold` |  |
 | Ok | `InputPatches.KeyPullAndPush` | Prefix | `InputManager.KeyPullAndPush` |  |
 | Ok | `InputPatches.KeyUp` | Prefix | `InputManager.KeyUp` |  |
+| Ok | `InputPatches.NoUnderlinePatch` | Prefix | `SemiFunc.InputDisplayReplaceTags` |  |
 | Ok | `InputPatches.OnInitializeInputManager` | Postfix | `InputManager.InitializeInputs` |  |
 | Ok | `InputPatches.OnInputManagerStart` | Postfix | `InputManager.Start` |  |
 | Ok | `InputPatches.PatchMenuManagerMouseInputs` | Transpiler | `MenuManager.Update` | 251 -> 251 instructions |
@@ -138,6 +125,7 @@
 | Ok | `InventoryUIPatches.DisableUIOnceAgain` | Postfix | `InventorySpot.UpdateUI` |  |
 | Ok | `InventoryUIPatches.ItemInfoControlsPatch` | Postfix | `ItemInfoUI.Start` |  |
 | Ok | `ItemBoomboxPatches.BoomboxAimPatch` | Postfix | `ValuableBoombox.Update` |  |
+| Ok | `ItemGumballPatches.LookAtPatch` | Transpiler | `GumballValuable.CameraAimAndZoom` | 30 -> 33 instructions |
 | Ok | `ItemRubberDuckPatches.NoJumpIfEquipped` | Prefix | `ItemRubberDuck.LilQuackJump` |  |
 | Ok | `ItemRubberDuckPatches.NoQuackIfEquipped` | Prefix | `ItemRubberDuck.Quack` |  |
 | Ok | `ItemRubberDuckPatches.NoQuackRPCIfEquipped` | Prefix | `ItemRubberDuck.QuackRPC` |  |
@@ -157,11 +145,13 @@
 | Ok | `MapToolPatches.MapToolDisableInput` | Transpiler | `MapToolController.Update` | 468 -> 468 instructions |
 | Ok | `MapToolPatches.MapToolScalePatch` | Transpiler | `MapToolController.Update` | 468 -> 472 instructions |
 | Ok | `MapToolPatches.MapToolVisibilityPatch` | Transpiler | `MapToolController.Update` | 468 -> 472 instructions |
+| Ok | `MapToolPatches.NoShakePatch` | Transpiler | `MapToolController.Update` | 468 -> 460 instructions |
 | Ok | `MapToolPatches.OnMapToolCreated` | Postfix | `MapToolController.Start` |  |
 | Ok | `MenuButtonPatches.MiddleAlignFixPatch` | Transpiler | `MenuButton.ResizeToText` | 272 -> 272 instructions |
 | Ok | `MenuPatches.AddVRSettingsPatch` | Postfix | `MenuPageSettings.Start` |  |
 | Ok | `MenuPatches.OnMenuManagerStart` | Prefix | `MenuManager.Awake` |  |
 | Ok | `MenuTextInputPatches.OnMenuTextInputCreate` | Postfix | `MenuTextInput.Start` |  |
+| Ok | `MenuTextInputPatches.OnTextPopupClosed` | Postfix | `MenuPagePopUpTextInput.OnDestroy` |  |
 | Ok | `MenuTextInputPatches.TextCursorPatch` | Transpiler | `MenuTextInput.InputTextSet` | 65 -> 65 instructions |
 | Ok | `MoonUIPatches.MoonRotationFix` | Transpiler | `MoonUI.MoonRotateLogic` | 21 -> 21 instructions |
 | Ok | `MoonUIPatches.OnMoonUICreate` | Postfix | `MoonUI.Awake` |  |
@@ -186,6 +176,7 @@
 | Ok | `PhysGrabberPatches.RayCheckPatches` | Transpiler | `PhysGrabber.RayCheck` | 405 -> 405 instructions |
 | Ok | `PhysGrabberPatches.UpdatePatches` | Transpiler | `PhysGrabber.Update` | 478 -> 478 instructions |
 | Ok | `PhysGrabberUniversalPatches.GrabFromHandPatch` | Transpiler | `PhysGrabber.StartGrabbingPhysObject` | 432 -> 432 instructions |
+| Ok | `PhysGrabberUniversalPatches.HandBasedTumbleClimbPatch` | Transpiler | `PhysGrabber.GrabStateClimb` | 306 -> 305 instructions |
 | Ok | `PhysGrabberUniversalPatches.ObjectTurningPatches` | Transpiler | `PhysGrabber.ObjectTurning` | 322 -> 322 instructions |
 | Ok | `PhysGrabObjectPatches.HandRelativeCartCannonPatch` | Transpiler | `ItemCartCannonMain.GrabLogic` | 255 -> 255 instructions |
 | Ok | `PhysGrabObjectPatches.HandRelativeCartPatch` | Transpiler | `PhysGrabCart.CartSteer` | 353 -> 353 instructions |
@@ -212,6 +203,7 @@
 | Ok | `PlayerNetworkPatches.OnPlayerJoined` | Postfix | `NetworkManager.PlayerSpawnedRPC` |  |
 | Ok | `PostProcessingPatches.DisableChromaticAberration` | Prefix | `GraphicsManager.UpdateChromaticAberration` |  |
 | Ok | `PostProcessingPatches.DisableLensDistortion` | Prefix | `GraphicsManager.UpdateLensDistortion` |  |
+| Ok | `PostProcessingPatches.PostProcessingPatch` | Postfix | `PostProcessing.Awake` |  |
 | Ok | `PostProcessPatches.BlindingLightBloomVR` | Prefix | `SemiFunc.BlindingLightBloomEffect` |  |
 | Ok | `PostProcessPatches.OnPostProcessCreated` | Postfix | `PostProcessing.Awake` |  |
 | Ok | `PresencePatches.DiscordVRPresence` | Prefix | `DiscordManager.UpdateDiscordRichPresence` |  |
@@ -254,6 +246,7 @@
 | Ok | `UIPatches.OverrideCustomTumbleUI` | Postfix | `PlayerTumble.OverrideTumbleUIDisable` |  |
 | Ok | `UIPatches.ScrollDisableInputs` | Transpiler | `MenuScrollBox.Update` | 437 -> 437 instructions |
 | Ok | `UIPatches.UIGetRectTransformPositionOnCanvas` | Postfix | `SemiFunc.UIGetRectTransformPositionOnScreen` |  |
+| Ok | `UIPatches.UIMouseGetLocalPositionWithinRectTransformPatch` | Prefix | `SemiFunc.UIMouseGetLocalPositionWithinRectTransform(RectTransform, Vector2)` |  |
 | Ok | `UIPatches.UIPointerHoverOtherCanvasPatch` | Prefix | `SemiFunc.UIMouseHover` |  |
 | Ok | `UIPatches.UIPointerHoverPatch` | Transpiler | `SemiFunc.UIMouseHover` | 262 -> 265 instructions |
 | Ok | `UIPatches.UpdateMouseHoldPosition` | Prefix | `MenuManager.Update` |  |

@@ -80,7 +80,7 @@ public class RuntimeSettingOption : MonoBehaviour
 
         slider.currentValue =
             runtimes.TryGetRuntimeByPath(Plugin.Config.OpenXRRuntimeFile.Value, out var currentRuntime)
-                ? runtimes.IndexOf(currentRuntime) + 1
+                ? runtimes.ToList().IndexOf(currentRuntime) + 1
                 : 0;
 
         UpdateSlider();

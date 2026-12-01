@@ -6,7 +6,7 @@
 //   - runs every transpiler on the game's real IL, and flags ones that throw or change nothing.
 // Nothing is detoured and no game code runs.
 //
-// Usage: PatchCheck <RepoXR.dll> <game dir> [report.md]
+// Usage: PatchCheck <RepoXR.dll> <game dir> [report.md] [extra assembly dirs...]
 
 using System.Reflection;
 using System.Runtime.Loader;
@@ -26,6 +26,7 @@ var gameVersion = ReadGameVersion(gameDir);
 
 // Game assemblies first, so RepoXR binds to the installed game, never to NuGet reference copies
 var searchDirs = new List<string> { managed, Path.GetDirectoryName(modPath)! };
+searchDirs.AddRange(args.Skip(3).Select(Path.GetFullPath));
 var nugetIndex = IndexNuGet();
 
 AssemblyLoadContext.Default.Resolving += (ctx, name) =>

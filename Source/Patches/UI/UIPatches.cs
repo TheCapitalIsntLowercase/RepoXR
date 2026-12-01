@@ -61,7 +61,7 @@ internal static class UIPatches
         if (XRRayInteractorManager.Instance is not { } manager)
             return true;
 
-        var (interactor, _) = manager.GetActiveInteractor();
+        var interactor = manager.GetActiveInteractor();
         if (!interactor.TryGetCurrentUIRaycastResult(out var result))
         {
             __result = false;
@@ -147,7 +147,8 @@ internal static class UIPatches
     /// <summary>
     /// Detect UI hits using VR pointers instead of mouse cursor
     /// </summary>
-    [HarmonyPatch(typeof(SemiFunc), nameof(SemiFunc.UIMouseGetLocalPositionWithinRectTransform))]
+    // The (RectTransform) overload forwards here
+    [HarmonyPatch(typeof(SemiFunc), nameof(SemiFunc.UIMouseGetLocalPositionWithinRectTransform), [typeof(RectTransform), typeof(Vector2)])]
     [HarmonyPrefix]
     private static bool UIMouseGetLocalPositionWithinRectTransformPatch(RectTransform rectTransform,
         ref Vector2 __result)
@@ -287,7 +288,7 @@ internal static class UIPatches
     {
         var manager = XRRayInteractorManager.Instance;
 
-        if (!__instance.menuElementHover.isHovering || manager == null || SemiFunc.InputDown(InputKey.Confirm) ||
+        if (!__instance.menuElementHover.isHovering || manager == null || SemiFunc.InputDown(InputKey.UIClick) ||
             SemiFunc.InputDown(InputKey.Grab))
             return;
 

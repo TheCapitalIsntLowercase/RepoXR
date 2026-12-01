@@ -22,7 +22,7 @@ public class Plugin : BaseUnityPlugin
     public const string PLUGIN_NAME = "RepoXR";
     public const string PLUGIN_VERSION = "1.2.3";
 
-    public const string SUPPORTED_GAME_VERSION = "v0.4.4";
+    public const string SUPPORTED_GAME_VERSION = "v0.5.4";
 
     public new static Config Config { get; private set; } = null!;
     public static Flags Flags { get; private set; } = 0;
@@ -35,7 +35,8 @@ public class Plugin : BaseUnityPlugin
     private void Awake()
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
-        InputSystem.PerformDefaultPluginInitialization();
+        // Internal in the Input System the game ships
+        HarmonyLib.AccessTools.Method(typeof(InputSystem), "PerformDefaultPluginInitialization").Invoke(null, null);
 
         RepoXR.Logger.source = Logger;
 

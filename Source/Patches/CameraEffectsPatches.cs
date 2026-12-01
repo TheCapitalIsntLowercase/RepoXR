@@ -17,7 +17,8 @@ internal static class CameraEffectsPatches
     /// <summary>
     /// Disable camera shake in the main menu
     /// </summary>
-    [HarmonyPatch(typeof(CameraShake), nameof(CameraShake.Shake))]
+    // The (float, float) overload forwards here
+    [HarmonyPatch(typeof(CameraShake), nameof(CameraShake.Shake), [typeof(float), typeof(float), typeof(float)])]
     [HarmonyPrefix]
     private static bool DisableShakeMenu()
     {

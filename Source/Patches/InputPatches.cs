@@ -243,9 +243,9 @@ internal static class InputPatches
     /// </summary>
     [HarmonyPatch(typeof(InputManager), nameof(InputManager.InputDisplayGetString))]
     [HarmonyPrefix]
-    private static bool InputDisplayGetString(InputAction action, int bindingIndex, ref string __result)
+    private static bool InputDisplayGetString(InputAction _action, int _index, ref string __result)
     {
-        var binding = action.bindings[bindingIndex].effectivePath;
+        var binding = _action.bindings[_index].effectivePath;
         __result = Utils.GetControlSpriteString(binding);
 
         return false;
@@ -254,7 +254,7 @@ internal static class InputPatches
     /// <summary>
     /// Use our own <see cref="VRInputSystem.InputToggleGet"/> since we might have other bindings not present in the base game
     /// </summary>
-    [HarmonyPatch(typeof(InputManager), nameof(InputManager.InputToggleGet))]
+    [HarmonyPatch(typeof(InputManager), nameof(InputManager.InputToggleGet), [typeof(InputKey)])]
     [HarmonyPrefix]
     private static bool InputToggleGet(ref InputKey key, ref bool __result)
     {
@@ -266,13 +266,15 @@ internal static class InputPatches
     /// <summary>
     /// Prevent the addition of underlines in the input text
     /// </summary>
-    [HarmonyPatch(typeof(InputManager), nameof(InputManager.InputDisplayReplaceTags))]
+    // R.E.P.O. 0.5: InputManager's version is now void and forwards here
+    [HarmonyPatch(typeof(SemiFunc), nameof(SemiFunc.InputDisplayReplaceTags))]
     [HarmonyPrefix]
-    private static bool NoUnderlinePatch(InputManager __instance, ref string __result, ref string _text)
+    private static bool NoUnderlinePatch(ref string __result, ref string _text)
     {
-        _text = __instance.tagDictionary.Aggregate(_text,
+        var input = InputManager.instance;
+        _text = input.tagDictionary.Aggregate(_text,
             (current, keyValuePair) => current.Replace(keyValuePair.Key,
-                __instance.InputDisplayGet(keyValuePair.Value, MenuKeybind.KeyType.InputKey, MovementDirection.Up)));
+                input.InputDisplayGet(keyValuePair.Value, KeyType.InputKey, MovementDirection.Up)));
 
         __result = _text;
 

@@ -19,7 +19,11 @@
     </PropertyGroup>
     
     <PropertyGroup>
-        <USE_TESTER>false</USE_TESTER>
+        <!-- Override in RepoXR.csproj.user if the game is installed elsewhere -->
+        <GamePath Condition="'$(GamePath)' == ''">C:\Program Files (x86)\Steam\steamapps\common\REPO</GamePath>
+        <ManagedPath>$(GamePath)\REPO_Data\Managed</ManagedPath>
+        <!-- Unity 6 XR packages the game does not ship; produced by tools/build-assets.ps1 from RepoXR-Unity -->
+        <XRDepsPath>$(MSBuildProjectDirectory)\deps</XRDepsPath>
     </PropertyGroup>
 
     <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
@@ -37,41 +41,29 @@
         <PackageReference Include="BepInEx.Analyzers" Version="1.0.8" PrivateAssets="all" />
         <PackageReference Include="BepInEx.Core" Version="5.*" />
         <PackageReference Include="CustomDiscoverStateLib" Version="1.0.1" />
-        <PackageReference Include="Facepunch.Steamworks" Version="2.3.3" />
-        <PackageReference Include="Newtonsoft.Json" Version="13.0.2" />
-        <PackageReference Include="PhotonUnityNetworking" Version="0.1.2" />
-        <PackageReference Include="Unity.Addressables" Version="1.27.0" />
-        <PackageReference Include="Unity.InputSystem" Version="1.14.2" />
-        <PackageReference Include="Unity.Localization" Version="1.5.9" />
-        <PackageReference Include="Unity.Rendering.PostProcessing" Version="3.4.0" />
-        <PackageReference Include="Unity.RenderPipelines.Core" Version="14.0.11" />
-        <PackageReference Include="Unity.TextMeshPro" Version="3.0.6" />
-        <PackageReference Include="Unity.XR.CoreUtils" Version="2.3.0" />
-        <PackageReference Include="Unity.XR.Interaction.Toolkit" Version="2.5.4" />
-        <PackageReference Include="Unity.XR.LegacyInputHelpers" Version="2.1.10" />
-        <PackageReference Include="Unity.XR.Management" Version="4.5.0" />
-        <PackageReference Include="Unity.XR.OpenXR" Version="1.10.0" />
-        <PackageReference Include="UnityEngine.Modules" Version="2022.3.67" IncludeAssets="compile" />
-        <PackageReference Include="UnityEngine.UI" Version="1.0.0" />
-    </ItemGroup>
-    
-    <!-- R.E.P.O. main game assembly for normal users -->
-    <ItemGroup Condition="'$(USE_TESTER)' == 'false'">
-        <PackageReference Include="REPO" Version="0.4.4" />
-    </ItemGroup>
-    
-    <!-- R.E.P.O. tester game assemblies for testers -->
-    <ItemGroup Condition="'$(USE_TESTER)' == 'true'">
         <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.5.0-beta.2">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
-        <Reference Include="Assembly-CSharp" Publicize="true">
-            <HintPath>$(TesterGamePath)\REPO_Data\Managed\Assembly-CSharp.dll</HintPath>
-        </Reference>
-        <Reference Include="Assembly-CSharp-firstpass" Publicize="true">
-            <HintPath>$(TesterGamePath)\REPO_Data\Managed\Assembly-CSharp-firstpass.dll</HintPath>
-        </Reference>
+    </ItemGroup>
+
+    <!--
+        Compile against the installed game (Unity 6000.3), not NuGet copies of Unity 2022 packages, so a Unity API
+        change fails at build time instead of at runtime. Nothing here is copied to the output.
+    -->
+    <ItemGroup>
+        <Reference Include="Assembly-CSharp" Publicize="true" HintPath="$(ManagedPath)\Assembly-CSharp.dll" />
+        <Reference Include="Assembly-CSharp-firstpass" Publicize="true" HintPath="$(ManagedPath)\Assembly-CSharp-firstpass.dll" />
+        <Reference Include="$(ManagedPath)\UnityEngine.dll;$(ManagedPath)\UnityEngine.*Module.dll;$(ManagedPath)\UnityEngine.UI.dll" />
+        <Reference Include="$(ManagedPath)\Unity.Addressables.dll;$(ManagedPath)\Unity.ResourceManager.dll;$(ManagedPath)\Unity.InputSystem.dll;$(ManagedPath)\Unity.Localization.dll;$(ManagedPath)\Unity.Postprocessing.Runtime.dll;$(ManagedPath)\Unity.RenderPipelines.Core.Runtime.dll;$(ManagedPath)\Unity.TextMeshPro.dll;$(ManagedPath)\Unity.Mathematics.dll" />
+        <Reference Include="$(ManagedPath)\Photon*.dll;$(ManagedPath)\Facepunch.Steamworks.Win64.dll;$(ManagedPath)\Newtonsoft.Json.dll" />
+        <Reference Include="$(XRDepsPath)\*.dll" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Reference Update="@(Reference)" Private="false" />
+        <!-- RepoXR reaches into internals of these, as upstream did with publicized NuGet copies -->
+        <Reference Update="$(ManagedPath)\Photon*.dll;$(XRDepsPath)\Unity.XR.Management.dll;$(XRDepsPath)\Unity.XR.OpenXR.dll" Publicize="true" />
     </ItemGroup>
 
     <ItemGroup>

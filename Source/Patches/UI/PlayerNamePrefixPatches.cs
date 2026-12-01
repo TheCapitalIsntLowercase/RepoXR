@@ -54,9 +54,9 @@ internal static class PlayerNamePrefixPatches
 
             yield break;
 
+            // R.E.P.O. 0.5 lists Photon players here instead of avatars
             static bool HostIsInVR(MenuPageLobby lobby) => lobby.lobbyPlayers.Any(player =>
-                player.photonView.Owner.IsMasterClient &&
-                player.photonView.Owner.CustomProperties.ContainsKey("VRPlayer"));
+                player.IsMasterClient && player.CustomProperties.ContainsKey("VRPlayer"));
         }
     }
 

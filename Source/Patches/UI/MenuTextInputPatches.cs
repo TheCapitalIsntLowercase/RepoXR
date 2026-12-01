@@ -52,33 +52,15 @@ internal static class MenuTextInputPatches
             .InstructionEnumeration();
     }
     
-    // Bunch of menu close detection patches
-
-    [HarmonyPatch(typeof(MenuPageServerListCreateNew), nameof(MenuPageServerListCreateNew.ExitPage))]
+    /// <summary>
+    /// Close the keyboard when a text popup goes away. R.E.P.O. 0.5 replaced the save rename, server create and
+    /// server search pages with this one popup; OnDestroy covers confirm, cancel and any other way out.
+    /// </summary>
+    [HarmonyPatch(typeof(MenuPagePopUpTextInput), nameof(MenuPagePopUpTextInput.OnDestroy))]
     [HarmonyPostfix]
-    private static void OnCreateServerButtonExit()
+    private static void OnTextPopupClosed()
     {
-        InputKeyboard.instance.Close();
-    }
-
-    [HarmonyPatch(typeof(MenuPageServerListCreateNew), nameof(MenuPageServerListCreateNew.ButtonConfirm))]
-    [HarmonyPostfix]
-    private static void OnCreateServerButtonConfirm()
-    {
-        InputKeyboard.instance.Close();
-    }
-
-    [HarmonyPatch(typeof(MenuPageServerListSearch), nameof(MenuPageServerListSearch.ExitPage))]
-    [HarmonyPostfix]
-    private static void OnSearchServerButtonExit()
-    {
-        InputKeyboard.instance.Close();
-    }
-
-    [HarmonyPatch(typeof(MenuPageServerListSearch), nameof(MenuPageServerListSearch.ButtonConfirm))]
-    [HarmonyPostfix]
-    private static void OnSearchServerButtonConfirm()
-    {
-        InputKeyboard.instance.Close();
+        if (InputKeyboard.instance is { } instance && instance != null)
+            instance.Close();
     }
 }

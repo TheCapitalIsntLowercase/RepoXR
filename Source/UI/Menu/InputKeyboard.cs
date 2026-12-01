@@ -82,10 +82,9 @@ public class InputKeyboard : MonoBehaviour
                 break;
             
             case KeyboardKeyFunc.Function.Enter:
-                if (menuInput.GetComponentInParent<MenuPageServerListCreateNew>() is {} createPage)
-                    createPage.ButtonConfirm();
-                else if (menuInput.GetComponentInParent<MenuPageServerListSearch>() is {} searchPage)
-                    searchPage.ButtonConfirm();
+                // R.E.P.O. 0.5: every text prompt (create/search server, rename save) is this popup
+                if (menuInput.GetComponentInParent<MenuPagePopUpTextInput>() is {} popup)
+                    popup.ButtonEventConfirm();
                     
                 break;
         }
