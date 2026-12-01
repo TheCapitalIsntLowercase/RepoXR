@@ -31,17 +31,10 @@ public class MainMenu : MonoBehaviour
     {
         yield return null;
         
-        DisableEventSystem();
+        Utils.DisableGameUIInput();
         SetupMainCamera();
         SetupMainCanvas();
         SetupControllers();
-    }
-    
-    private static void DisableEventSystem()
-    {
-        var input = GameObject.Find("EventSystem")?.GetComponent<InputSystemUIInputModule>();
-        if (input != null)
-            input.enabled = false;
     }
     
     private void SetupMainCamera()

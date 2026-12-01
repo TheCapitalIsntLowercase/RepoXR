@@ -1,4 +1,6 @@
-﻿using HarmonyLib;
+﻿using System.Collections.Generic;
+using System.Linq;
+using HarmonyLib;
 using RepoXR.Assets;
 using RepoXR.Input;
 using RepoXR.Managers;
@@ -8,6 +10,7 @@ using RepoXR.Player.Camera;
 using RepoXR.UI;
 using UnityEngine;
 using UnityEngine.Rendering.PostProcessing;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace RepoXR;
@@ -18,15 +21,23 @@ internal static class Entrypoint
     /// <summary>
     /// The default setup for VR for every scene
     /// </summary>
-    internal static void SetupDefaultSceneVR()
+    internal static void SetupDefaultSceneVR(Scene scene)
     {
         // We grab all these references manually as most of the instances aren't set yet
-        // Since most of them run in the "Start" lifetime function
+        // Since most of them run in the "Start" lifetime function.
+        // Everything is looked up in the loaded scene: R.E.P.O. 0.5 loads the next scene while the previous one
+        // (with its own UI and MainCamera) is still loaded, so GameObject.Find and Camera.main can hit the old one.
+        var ui = SceneRoot(scene, "UI");
+        if (!ui)
+        {
+            Logger.LogDebug($"[Scene] {scene.name} has no game UI, skipping VR scene setup");
+            return;
+        }
 
         // Disable blocking UI
-        GameObject.Find("UI/UI/Canvas").GetComponent<Canvas>().enabled = false;
+        ui!.transform.Find("UI/Canvas").GetComponent<Canvas>().enabled = false;
 
-        var canvas = GameObject.Find("UI/HUD/HUD Canvas").transform;
+        var canvas = ui.transform.Find("HUD/HUD Canvas");
         var fade = canvas.Find("Fade");
         var video = canvas.Find("Render Texture Video");
         var loading = canvas.Find("Loading");
@@ -36,7 +47,8 @@ internal static class Entrypoint
 
         // The overlay camera is always in the same position in the hierarchy, in every scene
         var overlayCamera = canvas.parent.Find("Camera Overlay").GetComponent<Camera>();
-        var mainCamera = Camera.main!;
+        var mainCamera = MainCameraIn(scene);
+        Logger.LogDebug($"[Scene] {scene.name}: VR camera is {mainCamera.name}");
 
         // Add tracking to camera
         mainCamera.gameObject.AddComponent<VRCameraTracker>();
@@ -84,7 +96,7 @@ internal static class Entrypoint
         loadingCanvas.transform.localPosition = Vector3.zero;
         loadingCanvas.transform.localEulerAngles = Vector3.zero;
         loadingCanvas.transform.localScale = Vector3.one * 0.01f;
-        loadingCanvas.transform.SetParent(Camera.main!.transform.parent, false);
+        loadingCanvas.transform.SetParent(mainCamera.transform.parent, false);
         loadingCanvas.gameObject.AddComponent<UI.LoadingUI>();
         loadingCanvas.GetComponent<RectTransform>().sizeDelta = new Vector2(720, 400); // For masking
 
@@ -126,13 +138,29 @@ internal static class Entrypoint
 
         // Create custom camera (if enabled)
         if (Plugin.Config.CustomCamera.Value)
-            Object.Instantiate(AssetCollection.CustomCamera, Camera.main.transform.parent);
+            Object.Instantiate(AssetCollection.CustomCamera, mainCamera.transform.parent);
 
         // Create haptic feedback manager
         new GameObject("Haptic Manager").AddComponent<HapticManager>();
 
         // Create persistent data manager
         new GameObject("Data Manager").AddComponent<DataManager>();
+    }
+
+    internal static GameObject? SceneRoot(Scene scene, string name) =>
+        scene.GetRootGameObjects().FirstOrDefault(root => root.name == name);
+
+    /// <summary>
+    /// The scene's own camera tagged MainCamera, preferring an enabled one
+    /// </summary>
+    private static Camera MainCameraIn(Scene scene)
+    {
+        var cameras = scene.GetRootGameObjects()
+            .SelectMany(root => root.GetComponentsInChildren<Camera>(true))
+            .Where(camera => camera.CompareTag("MainCamera"))
+            .ToArray();
+
+        return cameras.FirstOrDefault(camera => camera.isActiveAndEnabled) ?? cameras.FirstOrDefault() ?? Camera.main!;
     }
 
     /// <summary>
@@ -201,12 +229,47 @@ internal static class UniversalEntrypoint
 {
     private static bool hasShownErrorMessage;
     
-    public static void OnSceneLoad(string _)
+    public static void OnSceneLoad(Scene scene, LoadSceneMode mode)
     {
-        if (Plugin.Flags.HasFlag(Flags.VR))
-            Entrypoint.SetupDefaultSceneVR();
+        var active = SceneManager.GetActiveScene();
+        Logger.LogDebug($"[Scene] {scene.name} loaded ({mode}), active scene is {active.name}");
 
-        SetupDefaultSceneUniversal();
+        // R.E.P.O. 0.5 scene handoff: the previous scene stays loaded (and active) while this one starts. Its camera
+        // is still tagged MainCamera, and much of RepoXR reads Camera.main in Awake/Start, so untag it.
+        if (Entrypoint.SceneRoot(scene, "UI"))
+            UntagOtherMainCameras(scene);
+
+        // Objects created below land in the active scene. If that is the outgoing scene they would be unloaded
+        // with it, so remember what was there and move anything new into the loaded scene afterwards.
+        var before = active == scene ? null : new HashSet<GameObject>(active.GetRootGameObjects());
+
+        try
+        {
+            if (Plugin.Flags.HasFlag(Flags.VR))
+                Entrypoint.SetupDefaultSceneVR(scene);
+
+            SetupDefaultSceneUniversal();
+        }
+        finally
+        {
+            if (before != null)
+                foreach (var root in active.GetRootGameObjects().Where(root => !before.Contains(root)))
+                    SceneManager.MoveGameObjectToScene(root, scene);
+        }
+    }
+
+    private static void UntagOtherMainCameras(Scene scene)
+    {
+        for (var i = 0; i < SceneManager.sceneCount; i++)
+        {
+            var other = SceneManager.GetSceneAt(i);
+            if (other == scene || !other.isLoaded)
+                continue;
+
+            foreach (var camera in other.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Camera>(true)))
+                if (camera.CompareTag("MainCamera"))
+                    camera.tag = "Untagged";
+        }
     }
 
     /// <summary>

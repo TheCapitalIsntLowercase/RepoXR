@@ -41,9 +41,7 @@ public class VRSession : MonoBehaviour
     private void InitializeVRSession()
     {
         // Disable base UI input system
-        var input = GameObject.Find("EventSystem")?.GetComponent<InputSystemUIInputModule>();
-        if (input != null)
-            input.enabled = false;
+        Utils.DisableGameUIInput();
 
         MainCamera = CameraUtils.Instance.MainCamera;
         MainCamera.targetTexture = null;

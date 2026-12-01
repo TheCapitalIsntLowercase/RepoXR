@@ -88,7 +88,7 @@ public class Plugin : BaseUnityPlugin
         Native.BringGameWindowToFront();
         Config.SetupGlobalCallbacks();
 
-        SceneManager.sceneLoaded += (scene, _) => UniversalEntrypoint.OnSceneLoad(scene.name);
+        SceneManager.sceneLoaded += UniversalEntrypoint.OnSceneLoad;
     }
 
     public static string GetCommitHash()

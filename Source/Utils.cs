@@ -16,6 +16,16 @@ namespace RepoXR;
 
 internal static class Utils
 {
+    /// <summary>
+    /// Turn off the game's own UI input module, so it doesn't fight the VR pointers. Every loaded scene is covered:
+    /// during R.E.P.O. 0.5's scene handoff two scenes with an EventSystem are loaded at once.
+    /// </summary>
+    public static void DisableGameUIInput()
+    {
+        foreach (var input in UnityEngine.Object.FindObjectsByType<UnityEngine.InputSystem.UI.InputSystemUIInputModule>(FindObjectsSortMode.None))
+            input.enabled = false;
+    }
+
     public static string ToHumanReadable(string input)
     {
         var builder = new StringBuilder(input[0].ToString());

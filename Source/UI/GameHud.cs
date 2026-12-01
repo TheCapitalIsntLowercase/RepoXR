@@ -29,7 +29,7 @@ public class GameHud : MonoBehaviour
 
         camera = CameraOverlay.instance.overlayCamera.transform;
 
-        DisableEventSystem();
+        Utils.DisableGameUIInput();
         SetupOverlayCanvas();
         SetupSmoothedCanvas();
         SetupPauseMenu();
@@ -64,13 +64,6 @@ public class GameHud : MonoBehaviour
     public void ResumeGame(bool instant = false)
     {
         pause.Hide(instant);
-    }
-    
-    private static void DisableEventSystem()
-    {
-        var input = GameObject.Find("EventSystem")?.GetComponent<InputSystemUIInputModule>();
-        if (input != null)
-            input.enabled = false;
     }
     
     /// <summary>
