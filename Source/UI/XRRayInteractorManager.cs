@@ -244,9 +244,9 @@ public class XRRayInteractorManager : MonoBehaviour
     private static void AddTracking(TrackedPoseDriver driver, string hand)
     {
         var left = hand == "Left";
-        driver.positionInput = new InputActionProperty(left ? Actions.Instance.LeftHandPosition : Actions.Instance.RightHandPosition);
-        driver.rotationInput = new InputActionProperty(left ? Actions.Instance.LeftHandRotation : Actions.Instance.RightHandRotation);
-        driver.trackingStateInput = new InputActionProperty(left ? Actions.Instance.LeftHandTrackingState : Actions.Instance.RightHandTrackingState);
+        driver.positionInput = Utils.SharedInput(left ? Actions.Instance.LeftHandPosition : Actions.Instance.RightHandPosition);
+        driver.rotationInput = Utils.SharedInput(left ? Actions.Instance.LeftHandRotation : Actions.Instance.RightHandRotation);
+        driver.trackingStateInput = Utils.SharedInput(left ? Actions.Instance.LeftHandTrackingState : Actions.Instance.RightHandTrackingState);
     }
 
     private static InputAction XRAction(string hand, string name)

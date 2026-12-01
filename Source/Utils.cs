@@ -20,6 +20,17 @@ internal static class Utils
     /// Turn off the game's own UI input module, so it doesn't fight the VR pointers. Every loaded scene is covered:
     /// during R.E.P.O. 0.5's scene handoff two scenes with an EventSystem are loaded at once.
     /// </summary>
+    /// <summary>
+    /// Hand a shared action to a TrackedPoseDriver as a reference. Given the action itself, the driver treats it as
+    /// its own: it renames it, and disables it when the driver is disabled or destroyed, which froze every other
+    /// tracker using it (e.g. the level camera once the outgoing scene's camera was unloaded).
+    /// </summary>
+    public static UnityEngine.InputSystem.InputActionProperty SharedInput(UnityEngine.InputSystem.InputAction action)
+    {
+        action.Enable();
+        return new UnityEngine.InputSystem.InputActionProperty(UnityEngine.InputSystem.InputActionReference.Create(action));
+    }
+
     public static void DisableGameUIInput()
     {
         foreach (var input in UnityEngine.Object.FindObjectsByType<UnityEngine.InputSystem.UI.InputSystemUIInputModule>(FindObjectsSortMode.None))

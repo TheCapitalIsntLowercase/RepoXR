@@ -83,13 +83,13 @@ public class VRPlayer : MonoBehaviour
         var leftHandTracker = leftHand.gameObject.AddComponent<TrackedPoseDriver>();
         var rightHandTracker = rightHand.gameObject.AddComponent<TrackedPoseDriver>();
 
-        leftHandTracker.positionAction = Actions.Instance.LeftHandPosition;
-        leftHandTracker.rotationAction = Actions.Instance.LeftHandRotation;
-        leftHandTracker.trackingStateInput = new InputActionProperty(Actions.Instance.LeftHandTrackingState);
+        leftHandTracker.positionInput = Utils.SharedInput(Actions.Instance.LeftHandPosition);
+        leftHandTracker.rotationInput = Utils.SharedInput(Actions.Instance.LeftHandRotation);
+        leftHandTracker.trackingStateInput = Utils.SharedInput(Actions.Instance.LeftHandTrackingState);
 
-        rightHandTracker.positionAction = Actions.Instance.RightHandPosition;
-        rightHandTracker.rotationAction = Actions.Instance.RightHandRotation;
-        rightHandTracker.trackingStateInput = new InputActionProperty(Actions.Instance.RightHandTrackingState);
+        rightHandTracker.positionInput = Utils.SharedInput(Actions.Instance.RightHandPosition);
+        rightHandTracker.rotationInput = Utils.SharedInput(Actions.Instance.RightHandRotation);
+        rightHandTracker.trackingStateInput = Utils.SharedInput(Actions.Instance.RightHandTrackingState);
         
         localRig.head = mainCamera;
         localRig.leftArmTarget = leftHand;

@@ -11,9 +11,9 @@ public class VRCameraTracker : TrackedPoseDriver
     {
         base.Awake();
 
-        positionAction = Actions.Instance.HeadPosition;
-        rotationAction = Actions.Instance.HeadRotation;
-        trackingStateInput = new InputActionProperty(Actions.Instance.HeadTrackingState);
+        positionInput = Utils.SharedInput(Actions.Instance.HeadPosition);
+        rotationInput = Utils.SharedInput(Actions.Instance.HeadRotation);
+        trackingStateInput = Utils.SharedInput(Actions.Instance.HeadTrackingState);
     }
 
     protected override void SetLocalTransform(Vector3 newPosition, Quaternion newRotation)
