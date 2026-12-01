@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <!-- net8.0, not newer: HarmonyX 2.7's MonoMod creates LocalBuilder, which is abstract from .NET 9 on -->
+        <TargetFramework>net8.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Description>Offline check of RepoXR's Harmony patches against an installed R.E.P.O. build</Description>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- Same Harmony that BepInEx.Core 5.4.21 brings, so RepoXR's attributes resolve to these types -->
+        <PackageReference Include="HarmonyX" Version="2.7.0" />
+    </ItemGroup>
+
+</Project>

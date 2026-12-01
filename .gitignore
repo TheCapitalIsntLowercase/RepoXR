@@ -5,3 +5,6 @@
 /.idea
 /obj
 /bin
+# tool build output
+tools/**/bin/
+tools/**/obj/

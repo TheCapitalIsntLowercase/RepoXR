@@ -4,7 +4,7 @@
 
 We recommend using Visual Studio with the .NET development features to compile this project. You can [download Visual Studio here](https://visualstudio.microsoft.com/downloads/). You should use the Community edition as that one is free.
 
-Alternatively you may also manually install the .NET development tools and compile the project from command line. You will need to [download the .NET SDK 8.0](https://dotnet.microsoft.com/en-us/download/dotnet/8.0) or higher, since this project is using C# 12.
+Alternatively you may also manually install the .NET development tools and compile the project from command line. You will need to [download the .NET SDK 10.0](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) or higher, since this project is using C# 14. The patch checker in `tools/PatchCheck` additionally needs the .NET 8 runtime.
 
 You can download it from the link above, or alternatively if you are using Arch Linux you can install dotnet using the following command:
 
@@ -47,3 +47,14 @@ Add the following content to `RepoXR.csproj.user` (in the same directory as the 
 ```
 
 > **Warning**: Do not share game code or mod code that targets private tester builds until those builds are officially public. Use private repositories or branches, and only merge changes into the main repository once the builds are public.
+
+## Checking patches against a game version
+
+`tools/PatchCheck` resolves every Harmony patch target, checks injected parameters and runs every transpiler against an installed game, without starting it:
+
+```sh
+$ dotnet build -c Release
+$ dotnet run --project tools/PatchCheck -c Release -- bin/Release/netstandard2.1/RepoXR.dll "C:\Program Files (x86)\Steam\steamapps\common\REPO" docs/patch-check.md
+```
+
+Exit code 1 means at least one patch is gone or broken.
