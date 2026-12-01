@@ -28,8 +28,9 @@ public class XRRayInteractorManager : MonoBehaviour
         (leftInteractor, leftRenderer) = CreateInteractorController("Left");
         (rightInteractor, rightRenderer) = CreateInteractorController("Right");
 
-        leftInteractor.uiPressInput.inputActionPerformed.performed += LeftControllerPressed;
-        rightInteractor.uiPressInput.inputActionPerformed.performed += RightControllerPressed;
+        // Reference mode: the reader's embedded actions are unused, the referenced asset actions are the real ones
+        UIPress(leftInteractor).performed += LeftControllerPressed;
+        UIPress(rightInteractor).performed += RightControllerPressed;
 
         UpdateActiveController(ActiveController.Right);
     }
@@ -38,9 +39,12 @@ public class XRRayInteractorManager : MonoBehaviour
     {
         Instance = null;
 
-        leftInteractor.uiPressInput.inputActionPerformed.performed -= LeftControllerPressed;
-        rightInteractor.uiPressInput.inputActionPerformed.performed -= RightControllerPressed;
+        UIPress(leftInteractor).performed -= LeftControllerPressed;
+        UIPress(rightInteractor).performed -= RightControllerPressed;
     }
+
+    private static InputAction UIPress(XRRayInteractor interactor) =>
+        interactor.uiPressInput.inputActionReferencePerformed.action;
 
     public void SetVisible(bool visible)
     {
@@ -70,11 +74,13 @@ public class XRRayInteractorManager : MonoBehaviour
         if (!interactor.TryGetCurrentUIRaycastResult(out var result))
             return Vector2.one * -1000;
 
-        var canvas = rect is null
-            ? result.gameObject.GetComponentInParent<Canvas>().transform
-            : rect.GetComponentInParent<Canvas>().transform;
+        var target = rect is null ? result.gameObject.transform : rect.transform;
 
-        var local = canvas.InverseTransformPoint(result.worldPosition);
+        // Same frame as UIGetRectTransformPositionOnCanvas: the menu page. R.E.P.O. 0.5 no longer keeps pages at
+        // the canvas origin, so canvas-local positions would be offset.
+        var frame = target.GetComponentInParent<MenuPage>()?.transform ?? target.GetComponentInParent<Canvas>().transform;
+
+        var local = frame.InverseTransformPoint(result.worldPosition);
         return new Vector2(local.x, local.y);
     }
 
@@ -88,12 +94,12 @@ public class XRRayInteractorManager : MonoBehaviour
 
     public bool GetTriggerDown()
     {
-        return GetActiveInteractor().uiPressInput.inputActionPerformed.WasPressedThisFrame();
+        return UIPress(GetActiveInteractor()).WasPressedThisFrame();
     }
 
     public bool GetTriggerButton()
     {
-        return GetActiveInteractor().uiPressInput.inputActionPerformed.IsPressed();
+        return UIPress(GetActiveInteractor()).IsPressed();
     }
 
     public float GetUIScrollX()

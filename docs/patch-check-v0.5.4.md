@@ -9,7 +9,7 @@
 | Broken | 7 |
 | NoEffect | 9 |
 | Unverified | 5 |
-| Ok | 227 |
+| Ok | 228 |
 
 | Status | Patch | Kind | Target | Detail |
 |---|---|---|---|---|
@@ -237,6 +237,7 @@
 | Ok | `UIPatches.FixRegionUIPositioning` | Transpiler | `MenuPageRegions.GetRegions [Enumerator]` | 657 -> 657 instructions |
 | Ok | `UIPatches.HandleVRScrollLogic` | Postfix | `MenuScrollBox.Update` |  |
 | Ok | `UIPatches.HideCustomCameraTumble` | Postfix | `SemiFunc.UIHideTumble` |  |
+| Ok | `UIPatches.KeepPointerInputMode` | Prefix | `InputManager.SetDeviceType` |  |
 | Ok | `UIPatches.KeybindSuppressError` | Prefix | `MenuKeybind.OnDestroy` |  |
 | Ok | `UIPatches.MenuCursorVRPatch` | Prefix | `MenuCursor.Update` |  |
 | Ok | `UIPatches.MenuGraphicsRotationFix` | Transpiler | `MenuLoadingGraphics.Update` | 104 -> 104 instructions |

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Reflection.Emit;
 using HarmonyLib;
@@ -38,7 +38,26 @@ internal static class UIPatches
         __instance.doIntroAnimation = false;
         __instance.transform.localPosition = Vector3.zero;
         __instance.waitTimer = 3;
-        __instance.introDone = true;
+
+        // R.E.P.O. 0.5: the first open blocks the page and its raycasts until the intro finishes. With the intro
+        // skipped, unblock here and leave introDone false so Update activates the page.
+        __instance.menuPage.interactionBlocked = false;
+        __instance.rectTransformLeft.localPosition = Vector3.zero;
+        __instance.rectTransformRight.localPosition = Vector3.zero;
+        if (__instance.introGroupLeft)
+            UnityEngine.Object.Destroy(__instance.introGroupLeft);
+        if (__instance.introGroupRight)
+            UnityEngine.Object.Destroy(__instance.introGroupRight);
+    }
+
+    /// <summary>
+    /// XR controllers count as a gamepad to R.E.P.O. 0.5, which turns off pointer hovering in menus
+    /// </summary>
+    [HarmonyPatch(typeof(InputManager), nameof(InputManager.SetDeviceType))]
+    [HarmonyPrefix]
+    private static bool KeepPointerInputMode(InputDeviceType deviceType)
+    {
+        return deviceType == InputDeviceType.KeyboardMouse;
     }
 
     /// <summary>
@@ -85,9 +104,14 @@ internal static class UIPatches
     private static IEnumerable<CodeInstruction> UIPointerHoverPatch(IEnumerable<CodeInstruction> instructions)
     {
         return new CodeMatcher(instructions)
+            // R.E.P.O. 0.5 ignores hovering when the game window has no focus, which is normal while in the headset
+            .MatchForward(false,
+                new CodeMatch(OpCodes.Call, PropertyGetter(typeof(Application), nameof(Application.isFocused))))
+            .ThrowIfInvalid("Application.isFocused check not found")
+            .SetAndAdvance(OpCodes.Ldc_I4_1, null)
             // Get coords using VR interactor
             .MatchForward(false,
-                new CodeMatch(OpCodes.Call, Method(typeof(SemiFunc), nameof(SemiFunc.UIMousePosToUIPos))))
+                new CodeMatch(OpCodes.Call, Method(typeof(SemiFunc), nameof(SemiFunc.UIMousePosToUIPos), [])))
             .SetOperandAndAdvance(PropertyGetter(typeof(XRRayInteractorManager),
                 nameof(XRRayInteractorManager.Instance)))
             .InsertAndAdvance(
@@ -110,7 +134,26 @@ internal static class UIPatches
             .SetOpcodeAndAdvance(OpCodes.Br)
             .Advance(-1) // pop bool from stack before branch
             .Insert(new CodeInstruction(OpCodes.Pop))
+            // R.E.P.O. 0.5 sizes hover areas by lossyScale, which is ~0.01 on world space VR canvasses.
+            // Positions here are page-local, so scale relative to the page instead.
+            .MatchForward(false, new CodeMatch(OpCodes.Callvirt, PropertyGetter(typeof(Transform), nameof(Transform.lossyScale))))
+            .ThrowIfInvalid("lossyScale (width) not found")
+            .SetAndAdvance(OpCodes.Call, ((Func<Transform, Vector3>)PageRelativeScale).Method)
+            .MatchForward(false, new CodeMatch(OpCodes.Callvirt, PropertyGetter(typeof(Transform), nameof(Transform.lossyScale))))
+            .ThrowIfInvalid("lossyScale (height) not found")
+            .SetAndAdvance(OpCodes.Call, ((Func<Transform, Vector3>)PageRelativeScale).Method)
             .InstructionEnumeration();
+
+        static Vector3 PageRelativeScale(Transform transform)
+        {
+            var page = transform.GetComponentInParent<MenuPage>();
+            if (page == null)
+                return transform.lossyScale;
+
+            var a = transform.lossyScale;
+            var b = page.transform.lossyScale;
+            return new Vector3(a.x / b.x, a.y / b.y, a.z / b.z);
+        }
 
         static bool RectangleContainsCanvasPoint(RectTransform viewport, Vector2 localPos, Camera _unused)
         {
