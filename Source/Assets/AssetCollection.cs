@@ -24,6 +24,7 @@ internal static class AssetCollection
     public static GameObject RebindButton;
     public static GameObject RebindButtonToggle;
     public static GameObject VRRig;
+    public static GameObject? WristTerminal;
     public static GameObject CustomCamera;
     public static GameObject VRTumble;
     public static GameObject Keyboard;
@@ -132,6 +133,7 @@ internal static class AssetCollection
         KeyboardAnimation = assetBundle.LoadAsset<AnimationCurveData>("KeyboardAnimation");
 
         Cube = assetBundle.LoadAsset<GameObject>("JustACube");
+        WristTerminal = assetBundle.LoadAsset<GameObject>("Wrist Terminal"); // optional, older bundles lack it
 
         if (RemappableControls?.controls == null)
         {
