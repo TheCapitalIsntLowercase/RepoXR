@@ -1,4 +1,5 @@
 ﻿using System.Collections;
+using System.Collections.Generic;
 using RepoXR.Input;
 using RepoXR.Player.Camera;
 using UnityEngine;
@@ -51,6 +52,14 @@ public class MainMenu : MonoBehaviour
     {
         mainCanvas = HUDCanvas.instance.GetComponent<Canvas>();
         mainCanvas.renderMode = RenderMode.WorldSpace;
+
+        // TMP keeps its SDF scale in extra UV channels; a canvas that strips them draws every glyph as a solid box
+        foreach (var canvas in mainCanvas.GetComponentsInChildren<Canvas>(true))
+            canvas.additionalShaderChannels |= AdditionalCanvasShaderChannels.TexCoord1 |
+                                               AdditionalCanvasShaderChannels.TexCoord2 |
+                                               AdditionalCanvasShaderChannels.TexCoord3 |
+                                               AdditionalCanvasShaderChannels.Normal |
+                                               AdditionalCanvasShaderChannels.Tangent;
         mainCanvas.transform.position = new Vector3(-45, -0.75f, 6);
         mainCanvas.transform.eulerAngles = new Vector3(0, 50, 0);
         mainCanvas.transform.localScale = Vector3.one * 0.03f;
@@ -77,32 +86,36 @@ public class MainMenu : MonoBehaviour
         selection.transform.parent.parent = selection.transform.parent.parent.parent;
     }
 
-    private bool marketingFixed;
+    private float marketingDiagTimer = 3;
 
     /// <summary>
-    /// The 0.5 marketing popup text draws every glyph as a solid block in VR, while menu buttons using the same
-    /// typeface render fine. The popup uses a runtime copy of the font ("... SDF 1"), so give it the buttons' font.
+    /// shortcut: one-off diagnostic for the 0.5 marketing popup text (draws glyphs as solid blocks in VR);
+    /// remove once the popup is confirmed readable in the headset
     /// </summary>
     private void LateUpdate()
     {
-        if (marketingFixed || !MenuPageMain.instance || !MenuPageMain.instance.tutorialButton)
+        if (marketingDiagTimer <= 0 || !MenuPageMain.instance)
             return;
 
-        var reference = MenuPageMain.instance.tutorialButton.GetComponentInChildren<TMPro.TMP_Text>(true);
-        if (!reference)
+        marketingDiagTimer -= Time.deltaTime;
+        if (marketingDiagTimer > 0)
             return;
 
-        foreach (var text in new[] { MenuPageMain.instance.marketingTitleText, MenuPageMain.instance.marketingMessageText })
+        var button = MenuPageMain.instance.tutorialButton ? MenuPageMain.instance.tutorialButton.GetComponentInChildren<TMPro.TMP_Text>(true) : null;
+        foreach (var text in new[] { MenuPageMain.instance.marketingTitleText, MenuPageMain.instance.marketingMessageText, button })
         {
-            if (!text || text.font == reference.font)
+            if (!text)
                 continue;
 
-            Logger.LogDebug($"[MarketingPopup] {text.name}: font {text.font?.name} -> {reference.font.name}");
-            text.font = reference.font;
-            text.fontSharedMaterial = reference.font.material;
+            var uv = new List<Vector4>();
+            text.mesh?.GetUVs(0, uv);
+            var canvas = text.canvas;
+            Logger.LogDebug($"[MarketingPopup] {text.name} active={text.isActiveAndEnabled} chars={text.textInfo?.characterCount} " +
+                            $"uv0.w={(uv.Count > 0 ? uv[0].w.ToString("G4") : "none")} lossyY={text.transform.lossyScale.y:G4} " +
+                            $"canvas={canvas?.name} mode={canvas?.renderMode} channels={canvas?.additionalShaderChannels} " +
+                            $"root={canvas?.rootCanvas.name} rootChannels={canvas?.rootCanvas.additionalShaderChannels} " +
+                            $"material={text.fontSharedMaterial?.name} shader={text.fontSharedMaterial?.shader.name}");
         }
-
-        marketingFixed = true;
     }
 
     private void SetupControllers()

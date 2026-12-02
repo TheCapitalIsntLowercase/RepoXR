@@ -5,24 +5,29 @@ using UnityEngine;
 namespace RepoXR.UI;
 
 /// <summary>
-/// Moves the info HUD (health, energy, haul, goal, upgrades, level) between the off-hand wrist and the original
-/// waist-level plane. On the wrist it is shown on the screen of the wrist terminal model (when the asset bundle has
-/// it) and lights up when the wrist is turned towards the eyes.
+/// Moves the info HUD (health, energy, haul, goal, upgrades, level) between the off-hand wrist terminal and the
+/// original waist-level plane.
+///
+/// Semibot arms are one rigid peg from shoulder to hand with no wrist joint, so the terminal is mounted on the peg
+/// behind the hand and swivels around the peg to face the eyes; the HUD on its screen snaps upright in 90 degree
+/// steps. Looking at the terminal lights it up and shows the live level map.
 /// </summary>
 public class WristHud : MonoBehaviour
 {
-    // Wrist terminal model axes (Unity, from Blender/wrist_terminal.py): -Z towards the hand, +Y out of the wrist,
-    // ScreenAnchor at the screen centre. The screen is 90 mm along the forearm.
-    private const float ScreenWidth = 0.088f;
-    private static readonly Vector2 CanvasSize = new(600, 400);
+    // Wrist terminal model axes (Unity, from Blender/wrist_terminal.py): +Z towards the elbow, +Y out of the screen,
+    // ScreenAnchor at the screen centre. The screen glass is 64 x 74 mm.
+    private const float ScreenSize = 0.060f;
+    private static readonly Vector2 CanvasSize = new(500, 500);
 
-    // shortcut: placement tuned without a headset (wrist ~13 cm behind the grip, screen facing up-and-out);
-    // expose offsets in the settings if testers need it
-    private static readonly Vector3 WristOffset = new(0, -0.01f, -0.13f);
+    // shortcut: tuned without a headset; distance from the hand end of the arm peg and model scale.
+    // Expose in the settings if testers need it.
+    private const float DistanceFromHand = 0.13f;
+    private const float TerminalScale = 0.8f;
 
-    // Fallback when the bundle has no wrist terminal: bare canvas on the back of the wrist
+    private const float LookAngle = 30f;
+
+    // Fallback when the bundle has no wrist terminal: bare canvas
     private const float BareScale = 0.0003f;
-    private static readonly Vector3 BarePosition = new(0, 0.03f, -0.1f);
 
     private CanvasGroup group;
     private Transform head;
@@ -32,6 +37,9 @@ public class WristHud : MonoBehaviour
     private MeshRenderer? mapScreen;
     private Material? mapScreenIdle;
     private bool mapOwned;
+
+    private Transform? arm;
+    private Vector3 canvasUp = Vector3.right;
 
     private Transform beltParent;
     private Vector3 beltPosition;
@@ -94,10 +102,9 @@ public class WristHud : MonoBehaviour
             terminal.SetActive(wrist);
 
         if (!wrist)
-            SetMap(false);
-
-        if (!wrist)
         {
+            SetMap(false);
+            arm = null;
             transform.SetParent(beltParent, false);
             transform.localPosition = beltPosition;
             transform.localRotation = beltRotation;
@@ -108,51 +115,87 @@ public class WristHud : MonoBehaviour
         }
 
         var rig = VRSession.Instance.Player.Rig;
-        var leftWrist = !VRSession.IsLeftHanded;
-        var hand = leftWrist ? rig.leftHandAnchor : rig.rightHandAnchor;
+        var left = !VRSession.IsLeftHanded;
+        arm = left ? rig.leftArm : rig.rightArm;
+        var handZ = (left ? rig.leftHandAnchor : rig.rightHandAnchor).localPosition.z;
 
         if (terminal && screen)
         {
-            // Model forward (+Z) points to the elbow; its top faces up and away from the body (outside of the wrist)
-            terminal.transform.SetParent(hand, false);
-            terminal.transform.localPosition = WristOffset;
-            terminal.transform.localRotation =
-                Quaternion.LookRotation(Vector3.back, new Vector3(leftWrist ? -1 : 1, 1, 0).normalized);
+            terminal.transform.SetParent(arm, false);
+            terminal.transform.localPosition = Vector3.forward * Mathf.Max(0.05f, handZ - DistanceFromHand);
+            terminal.transform.localRotation = Quaternion.LookRotation(Vector3.back, Vector3.up);
+            terminal.transform.localScale = Vector3.one * TerminalScale;
 
-            // Text reads along the forearm when the arm is raised across the chest (towards the hand on the left
-            // wrist, towards the elbow on the right). A canvas is read looking along its forward.
-            // Use the model root's axes: FBX empties can import with an extra rotation
-            var normal = terminal.transform.up;
-            var right = leftWrist ? -terminal.transform.forward : terminal.transform.forward;
             transform.SetParent(screen, false);
-            transform.position = screen.position + normal * 0.0004f;
-            // up = forward x right gives a rotation whose right axis is exactly `right`
-            transform.rotation = Quaternion.LookRotation(-normal, Vector3.Cross(-normal, right));
+            transform.localPosition = Vector3.up * 0.0005f;
             rect.sizeDelta = CanvasSize;
-            transform.localScale = Vector3.one * (ScreenWidth / CanvasSize.x);
+            transform.localScale = Vector3.one * (ScreenSize / CanvasSize.x);
+            SnapCanvas(force: true);
             return;
         }
 
-        transform.SetParent(hand, false);
-        transform.localPosition = BarePosition;
-        transform.localRotation = Quaternion.LookRotation(Vector3.down, leftWrist ? Vector3.left : Vector3.right);
+        transform.SetParent(arm, false);
+        transform.localPosition = new Vector3(0, 0.04f, Mathf.Max(0.05f, handZ - DistanceFromHand));
         transform.localScale = Vector3.one * BareScale;
     }
 
     private void LateUpdate()
     {
-        if (Plugin.Config.HUDMode.Value != Config.HUDModeOption.Wrist || !head)
+        if (Plugin.Config.HUDMode.Value != Config.HUDModeOption.Wrist || !head || !arm)
             return;
 
-        // The readable side faces -forward; light up when that side points at the eyes
-        var toHead = (head.position - transform.position).normalized;
-        var facing = Vector3.Dot(-transform.forward, toHead);
+        if (terminal && screen)
+        {
+            // Swivel around the arm peg so the screen faces the eyes
+            var axis = arm.forward;
+            var toHead = Vector3.ProjectOnPlane(head.position - terminal.transform.position, axis);
+            if (toHead.sqrMagnitude > 0.0001f)
+            {
+                var target = Quaternion.LookRotation(-axis, toHead.normalized);
+                terminal.transform.rotation = Quaternion.Slerp(terminal.transform.rotation, target, 12 * Time.deltaTime);
+            }
 
-        group.alpha = Mathf.MoveTowards(group.alpha, Mathf.Lerp(0.15f, 1f, Mathf.InverseLerp(0.3f, 0.7f, facing)),
-            Time.deltaTime * 6);
+            SnapCanvas(force: false);
+        }
+        else
+        {
+            transform.rotation = Quaternion.LookRotation(transform.position - head.position, head.up);
+        }
 
-        // Live map on the screen while the wrist is held up to look at; it only renders while looking
-        SetMap(Plugin.Config.WristMap.Value && facing > 0.6f && CanShowMap());
+        // Light up and show the map while the terminal is being looked at
+        var toTerminal = transform.position - head.position;
+        var looking = Vector3.Angle(head.forward, toTerminal) < LookAngle && toTerminal.magnitude < 0.9f;
+
+        group.alpha = Mathf.MoveTowards(group.alpha, looking ? 1 : 0.35f, Time.deltaTime * 5);
+        SetMap(Plugin.Config.WristMap.Value && looking && CanShowMap());
+    }
+
+    /// <summary>
+    /// Keep the HUD upright for the viewer by turning it in 90 degree steps on the (square) screen
+    /// </summary>
+    private void SnapCanvas(bool force)
+    {
+        if (!screen)
+            return;
+
+        var viewUp = screen.InverseTransformDirection(head.up);
+        viewUp.y = 0;
+
+        var best = canvasUp;
+        var bestDot = force ? float.MinValue : Vector3.Dot(canvasUp, viewUp) + 0.25f; // hysteresis
+        foreach (var candidate in new[] { Vector3.right, Vector3.left, Vector3.forward, Vector3.back })
+        {
+            var dot = Vector3.Dot(candidate, viewUp);
+            if (dot > bestDot)
+            {
+                best = candidate;
+                bestDot = dot;
+            }
+        }
+
+        canvasUp = best;
+        // A canvas is read looking along its forward, i.e. into the screen (-Y)
+        transform.localRotation = Quaternion.LookRotation(Vector3.down, canvasUp);
     }
 
     private static bool CanShowMap()
