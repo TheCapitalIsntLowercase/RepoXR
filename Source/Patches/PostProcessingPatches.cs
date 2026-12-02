@@ -29,4 +29,29 @@ internal static class PostProcessingPatches
     {
         return false;
     }
+
+    /// <summary>
+    /// The game's flat-screen filters are off in VR unless the player allows them in the mod settings
+    /// </summary>
+    [HarmonyPatch(typeof(GraphicsManager), nameof(GraphicsManager.UpdateMotionBlur))]
+    [HarmonyPrefix]
+    private static bool VRMotionBlur()
+    {
+        if (Plugin.Config.MotionBlur.Value)
+            return true;
+
+        PostProcessing.Instance.motionBlur.active = false;
+        return false;
+    }
+
+    [HarmonyPatch(typeof(GraphicsManager), nameof(GraphicsManager.UpdateGrain))]
+    [HarmonyPrefix]
+    private static bool VRFilmGrain()
+    {
+        if (Plugin.Config.FilmGrain.Value)
+            return true;
+
+        PostProcessing.Instance.grain.active = false;
+        return false;
+    }
 }

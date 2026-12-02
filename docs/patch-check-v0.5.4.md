@@ -8,7 +8,7 @@
 |---|---|
 | NoEffect | 8 |
 | Unverified | 6 |
-| Ok | 232 |
+| Ok | 234 |
 
 | Status | Patch | Kind | Target | Detail |
 |---|---|---|---|---|
@@ -199,6 +199,8 @@
 | Ok | `PostProcessingPatches.DisableChromaticAberration` | Prefix | `GraphicsManager.UpdateChromaticAberration` |  |
 | Ok | `PostProcessingPatches.DisableLensDistortion` | Prefix | `GraphicsManager.UpdateLensDistortion` |  |
 | Ok | `PostProcessingPatches.PostProcessingPatch` | Postfix | `PostProcessing.Awake` |  |
+| Ok | `PostProcessingPatches.VRFilmGrain` | Prefix | `GraphicsManager.UpdateGrain` |  |
+| Ok | `PostProcessingPatches.VRMotionBlur` | Prefix | `GraphicsManager.UpdateMotionBlur` |  |
 | Ok | `PostProcessPatches.BlindingLightBloomVR` | Prefix | `SemiFunc.BlindingLightBloomEffect` |  |
 | Ok | `PostProcessPatches.OnPostProcessCreated` | Postfix | `PostProcessing.Awake` |  |
 | Ok | `PresencePatches.DiscordVRPresence` | Prefix | `DiscordManager.UpdateDiscordRichPresence` |  |

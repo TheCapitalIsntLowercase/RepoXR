@@ -120,6 +120,14 @@ public class Config(string assemblyPath, ConfigFile file)
         "Enables the vignette shader used in certain scenarios and levels in the game.");
 
     [ConfigDescriptor]
+    public ConfigEntry<bool> MotionBlur { get; } = file.Create("Rendering", nameof(MotionBlur), false,
+        "Allows the game's motion blur in VR. Off by default: the headset already blurs motion and full-screen blur on head movement causes discomfort.");
+
+    [ConfigDescriptor]
+    public ConfigEntry<bool> FilmGrain { get; } = file.Create("Rendering", nameof(FilmGrain), false,
+        "Allows the game's film grain in VR. Off by default: grain is drawn per eye and shimmers in a headset.");
+
+    [ConfigDescriptor]
     public ConfigEntry<bool> CustomCamera { get; } =
         file.Create("Rendering", nameof(CustomCamera), false,
             "Adds a second camera mounted on top of the VR camera that will render separately from the VR camera to the display. This requires extra GPU power!");
@@ -168,6 +176,18 @@ public class Config(string assemblyPath, ConfigFile file)
         CameraResolution.SettingChanged += (_, _) =>
         {
             XRSettings.eyeTextureResolutionScale = CameraResolution.Value / 100f;
+        };
+
+        MotionBlur.SettingChanged += (_, _) =>
+        {
+            if (GraphicsManager.instance && PostProcessing.Instance)
+                GraphicsManager.instance.UpdateMotionBlur();
+        };
+
+        FilmGrain.SettingChanged += (_, _) =>
+        {
+            if (GraphicsManager.instance && PostProcessing.Instance)
+                GraphicsManager.instance.UpdateGrain();
         };
 
         CustomCamera.SettingChanged += (_, _) =>
