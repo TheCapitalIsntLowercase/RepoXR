@@ -22,6 +22,9 @@ public class Config(string assemblyPath, ConfigFile file)
         "Disables the main functionality of this mod, can be used if you want to play without VR while keeping the mod installed.");
 
     [ConfigDescriptor]
+    public ConfigEntry<bool> PlaytestRecording { get; } = file.Create("General", nameof(PlaytestRecording), false,
+        "Logs frame timing every 10 seconds and saves desktop-mirror screenshots to BepInEx/RepoXR-captures, for reporting problems.");
+
     public ConfigEntry<bool> ExtendedDebugging { get; } = file.Create("General", nameof(ExtendedDebugging), false,
         "Enables verbose debug logging during OpenXR initialization and loads symbols during startup");
 
@@ -70,7 +73,7 @@ public class Config(string assemblyPath, ConfigFile file)
     [ConfigDescriptor(customName: "HUD Position", enumDisableBar: true)]
     public ConfigEntry<HUDModeOption> HUDMode { get; } = file.Create("UI", nameof(HUDMode), HUDModeOption.Wrist,
         new ConfigDescription(
-            "Where health, energy and haul are shown. Wrist: on the off-hand wrist, visible when you look at it. Belt: a plane at waist height that rises when you look down.",
+            "Where health, energy and haul are shown. Wrist: a panel on the off-hand arm that turns to face you. Terminal (experimental): a wrist computer model with the live map. Belt: a plane at waist height that rises when you look down.",
             new AcceptableValueEnum<HUDModeOption>()));
 
     [ConfigDescriptor(customName: "Wrist Map")]
@@ -251,6 +254,7 @@ public class Config(string assemblyPath, ConfigFile file)
     public enum HUDModeOption
     {
         Wrist,
+        Terminal,
         Belt
     }
 

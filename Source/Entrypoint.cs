@@ -145,6 +145,9 @@ internal static class Entrypoint
 
         // Create persistent data manager
         new GameObject("Data Manager").AddComponent<DataManager>();
+
+        if (Plugin.Config.PlaytestRecording.Value)
+            new GameObject("Playtest Recorder").AddComponent<PlaytestRecorder>();
     }
 
     internal static GameObject? SceneRoot(Scene scene, string name) =>

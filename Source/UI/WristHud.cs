@@ -22,12 +22,19 @@ public class WristHud : MonoBehaviour
     // shortcut: tuned without a headset; distance from the hand end of the arm peg and model scale.
     // Expose in the settings if testers need it.
     private const float DistanceFromHand = 0.13f;
-    private const float TerminalScale = 0.8f;
 
-    private const float LookAngle = 30f;
+    // Terminal cuff inner radius in the model (metres); the model is scaled so the cuff wraps the arm peg
+    private const float CuffRadius = 0.046f;
 
-    // Fallback when the bundle has no wrist terminal: bare canvas
-    private const float BareScale = 0.0003f;
+    // Look hysteresis so the screen and map do not flicker at the edge
+    private const float LookEnter = 25f;
+    private const float LookExit = 35f;
+
+    // Panel mode: 600x400 canvas -> 15 x 10 cm, floating just above the arm, always facing the eyes
+    private const float PanelScale = 0.00025f;
+    private const float PanelLift = 0.05f;
+
+    private bool looking;
 
     private CanvasGroup group;
     private Transform head;
@@ -96,12 +103,13 @@ public class WristHud : MonoBehaviour
 
     private void Apply()
     {
-        var wrist = Plugin.Config.HUDMode.Value == Config.HUDModeOption.Wrist;
+        var mode = Plugin.Config.HUDMode.Value;
+        var useTerminal = mode == Config.HUDModeOption.Terminal && terminal && screen;
 
         if (terminal)
-            terminal.SetActive(wrist);
+            terminal.SetActive(useTerminal);
 
-        if (!wrist)
+        if (mode == Config.HUDModeOption.Belt)
         {
             SetMap(false);
             arm = null;
@@ -114,19 +122,26 @@ public class WristHud : MonoBehaviour
             return;
         }
 
+        SetMap(false);
+        looking = false;
+
         var rig = VRSession.Instance.Player.Rig;
         var left = !VRSession.IsLeftHanded;
         arm = left ? rig.leftArm : rig.rightArm;
         var handZ = (left ? rig.leftHandAnchor : rig.rightHandAnchor).localPosition.z;
 
-        if (terminal && screen)
+        if (useTerminal)
         {
-            terminal.transform.SetParent(arm, false);
+            // Size the cuff to the arm peg (semibot arms are much thicker than a human wrist)
+            var armMesh = left ? rig.leftArmMesh : rig.rightArmMesh;
+            var armRadius = armMesh.GetComponent<MeshFilter>().sharedMesh.bounds.extents.y *
+                            armMesh.transform.lossyScale.y / arm.lossyScale.y;
+            terminal!.transform.SetParent(arm, false);
             terminal.transform.localPosition = Vector3.forward * Mathf.Max(0.05f, handZ - DistanceFromHand);
             terminal.transform.localRotation = Quaternion.LookRotation(Vector3.back, Vector3.up);
-            terminal.transform.localScale = Vector3.one * TerminalScale;
+            terminal.transform.localScale = Vector3.one * Mathf.Clamp(armRadius * 1.1f / CuffRadius, 0.6f, 2f);
 
-            transform.SetParent(screen, false);
+            transform.SetParent(screen!, false);
             transform.localPosition = Vector3.up * 0.0005f;
             rect.sizeDelta = CanvasSize;
             transform.localScale = Vector3.one * (ScreenSize / CanvasSize.x);
@@ -135,16 +150,17 @@ public class WristHud : MonoBehaviour
         }
 
         transform.SetParent(arm, false);
-        transform.localPosition = new Vector3(0, 0.04f, Mathf.Max(0.05f, handZ - DistanceFromHand));
-        transform.localScale = Vector3.one * BareScale;
+        transform.localPosition = new Vector3(0, PanelLift, Mathf.Max(0.05f, handZ - DistanceFromHand));
+        rect.sizeDelta = beltSize;
+        transform.localScale = Vector3.one * PanelScale;
     }
 
     private void LateUpdate()
     {
-        if (Plugin.Config.HUDMode.Value != Config.HUDModeOption.Wrist || !head || !arm)
+        if (Plugin.Config.HUDMode.Value == Config.HUDModeOption.Belt || !head || !arm)
             return;
 
-        if (terminal && screen)
+        if (Plugin.Config.HUDMode.Value == Config.HUDModeOption.Terminal && terminal && screen)
         {
             // Swivel around the arm peg so the screen faces the eyes
             var axis = arm.forward;
@@ -164,10 +180,18 @@ public class WristHud : MonoBehaviour
 
         // Light up and show the map while the terminal is being looked at
         var toTerminal = transform.position - head.position;
-        var looking = Vector3.Angle(head.forward, toTerminal) < LookAngle && toTerminal.magnitude < 0.9f;
+        var angle = Vector3.Angle(head.forward, toTerminal);
+        var wasLooking = looking;
+        looking = toTerminal.magnitude < 0.9f && angle < (looking ? LookExit : LookEnter);
+
+        if (looking && !wasLooking)
+            PlaytestRecorder.Instance?.Capture("wrist");
 
         group.alpha = Mathf.MoveTowards(group.alpha, looking ? 1 : 0.35f, Time.deltaTime * 5);
-        SetMap(Plugin.Config.WristMap.Value && looking && CanShowMap());
+
+        if (looking != wasLooking)
+            SetMap(Plugin.Config.WristMap.Value && looking && CanShowMap() &&
+                   Plugin.Config.HUDMode.Value == Config.HUDModeOption.Terminal);
     }
 
     /// <summary>

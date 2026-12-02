@@ -86,36 +86,16 @@ public class MainMenu : MonoBehaviour
         selection.transform.parent.parent = selection.transform.parent.parent.parent;
     }
 
-    private float marketingDiagTimer = 3;
-
     /// <summary>
-    /// shortcut: one-off diagnostic for the 0.5 marketing popup text (draws glyphs as solid blocks in VR);
-    /// remove once the popup is confirmed readable in the headset
+    /// The 0.5 update popup next to the marketing head draws its text as solid boxes in VR, although its text mesh,
+    /// material and canvas match the menu buttons that render fine (checked in the log). It only advertises
+    /// updates, so hide it in VR.
     /// </summary>
     private void LateUpdate()
     {
-        if (marketingDiagTimer <= 0 || !MenuPageMain.instance)
-            return;
-
-        marketingDiagTimer -= Time.deltaTime;
-        if (marketingDiagTimer > 0)
-            return;
-
-        var button = MenuPageMain.instance.tutorialButton ? MenuPageMain.instance.tutorialButton.GetComponentInChildren<TMPro.TMP_Text>(true) : null;
-        foreach (var text in new[] { MenuPageMain.instance.marketingTitleText, MenuPageMain.instance.marketingMessageText, button })
-        {
-            if (!text)
-                continue;
-
-            var uv = new List<Vector4>();
-            text.mesh?.GetUVs(0, uv);
-            var canvas = text.canvas;
-            Logger.LogDebug($"[MarketingPopup] {text.name} active={text.isActiveAndEnabled} chars={text.textInfo?.characterCount} " +
-                            $"uv0.w={(uv.Count > 0 ? uv[0].w.ToString("G4") : "none")} lossyY={text.transform.lossyScale.y:G4} " +
-                            $"canvas={canvas?.name} mode={canvas?.renderMode} channels={canvas?.additionalShaderChannels} " +
-                            $"root={canvas?.rootCanvas.name} rootChannels={canvas?.rootCanvas.additionalShaderChannels} " +
-                            $"material={text.fontSharedMaterial?.name} shader={text.fontSharedMaterial?.shader.name}");
-        }
+        if (MenuPageMain.instance && MenuPageMain.instance.marketingPopupButton &&
+            MenuPageMain.instance.marketingPopupButton.gameObject.activeSelf)
+            MenuPageMain.instance.marketingPopupButton.gameObject.SetActive(false);
     }
 
     private void SetupControllers()
