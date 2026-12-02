@@ -146,6 +146,8 @@ internal static class Entrypoint
         // Create persistent data manager
         new GameObject("Data Manager").AddComponent<DataManager>();
 
+        new GameObject("Dynamic Resolution").AddComponent<RepoXR.Rendering.DynamicResolution>();
+
         if (Plugin.Config.PlaytestRecording.Value)
             new GameObject("Playtest Recorder").AddComponent<PlaytestRecorder>();
     }

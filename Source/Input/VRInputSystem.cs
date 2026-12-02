@@ -163,6 +163,13 @@ public class VRInputSystem : MonoBehaviour
     
     public void InputToggleRebind(string inputAction, bool toggle)
     {
+        // Grab hold/toggle lives in the Gameplay settings so it can be found there
+        if (inputAction == "Grab")
+        {
+            Plugin.Config.ToggleGrab.Value = toggle;
+            return;
+        }
+
         inputToggle[inputAction] = toggle;
         
         SaveInputToggles();
@@ -170,6 +177,9 @@ public class VRInputSystem : MonoBehaviour
 
     public bool InputToggleGet(string action)
     {
+        if (action == "Grab")
+            return Plugin.Config.ToggleGrab.Value;
+
         if (inputToggle.TryGetValue(action, out var value))
             return value;
         

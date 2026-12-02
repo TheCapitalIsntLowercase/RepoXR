@@ -76,8 +76,9 @@ public class PlaytestRecorder : MonoBehaviour
         var refresh = XRDevice.refreshRate;
 
         Logger.LogInfo($"[Perf] scene={SceneManager.GetActiveScene().name} level={(RunManager.instance && RunManager.instance.levelCurrent ? RunManager.instance.levelCurrent.name : "-")} " +
-                       $"fps={1 / avg:F1} 1%low={1 / onePercent:F1} worst={frames[0] * 1000:F1}ms gpu={gpu * 1000:F1}ms " +
+                       $"fps={1 / avg:F1} 1%low={1 / onePercent:F1} worst={frames[0] * 1000:F1}ms gpu={(gpu > 1 ? gpu : gpu * 1000):F1}ms " +
                        $"dropped={dropped - droppedStart} refresh={refresh:F0}Hz eyeScale={XRSettings.eyeTextureResolutionScale:F2} " +
+                       $"viewport={XRSettings.renderViewportScale:F2} dynRes={RepoXR.Rendering.DynamicResolution.Scale:F2} " +
                        $"eyeTex={XRSettings.eyeTextureWidth}x{XRSettings.eyeTextureHeight} mode={XRSettings.stereoRenderingMode}");
 
         droppedStart = dropped;

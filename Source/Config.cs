@@ -59,10 +59,18 @@ public class Config(string assemblyPath, ConfigFile file)
 
     [ConfigDescriptor(customName: "Map Holster", enumDisableBar: true)]
     public ConfigEntry<MapHolsterOption> MapHolster { get; } = file.Create("Gameplay", nameof(MapHolster),
-        MapHolsterOption.Shoulder,
+        MapHolsterOption.Hip,
         new ConfigDescription(
-            "Where you reach to take out the map. Shoulder: over either shoulder. Hip: also at the hip, where resting hands can bump it.",
+            "Where you reach to take out the map. Hip: at the hip where the map hangs, and over either shoulder. Shoulder: only over the shoulders, so resting hands cannot bump it.",
             new AcceptableValueEnum<MapHolsterOption>()));
+
+    [ConfigDescriptor(customName: "Grab", trueText: "Toggle", falseText: "Hold")]
+    public ConfigEntry<bool> ToggleGrab { get; } = file.Create("Gameplay", nameof(ToggleGrab), false,
+        "Hold: keep the grab button pressed to hold an object. Toggle: press once to grab, press again to let go.");
+
+    [ConfigDescriptor(customName: "Map", trueText: "Toggle", falseText: "Hold")]
+    public ConfigEntry<bool> ToggleMap { get; } = file.Create("Gameplay", nameof(ToggleMap), false,
+        "Hold: keep the grip pressed to hold the map. Toggle: grip once to take the map out, grip again to put it away.");
 
     [ConfigDescriptor(customName: "Eye Tracking", trueText: "Enabled", falseText: "Disabled")]
     public ConfigEntry<bool> EnableEyeTracking { get; } = file.Create("Gameplay", nameof(EnableEyeTracking), true,
@@ -134,6 +142,10 @@ public class Config(string assemblyPath, ConfigFile file)
         new ConfigDescription(
             "This setting configures the resolution scale of the game, lower values are more performant, but will make the game look worse.",
             new AcceptableValueRange<int>(5, 200)));
+
+    [ConfigDescriptor]
+    public ConfigEntry<bool> DynamicResolution { get; } = file.Create("Rendering", nameof(DynamicResolution), true,
+        "Lowers the rendered resolution (down to 70%) when the GPU cannot keep up with the headset's refresh rate, and raises it again when there is headroom.");
 
     [ConfigDescriptor]
     public ConfigEntry<bool> Vignette { get; } = file.Create("Rendering", nameof(Vignette), true,

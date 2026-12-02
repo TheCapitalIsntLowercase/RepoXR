@@ -294,6 +294,7 @@ public class VRRig : MonoBehaviour
             return;
         }
 
+        var activeBefore = mapTool.Active;
         var rightHandHovered = Utils.Collide(rightHandCollider, MapPickupColliders);
         var leftHandHovered = Utils.Collide(leftHandCollider, MapPickupColliders);
 
@@ -372,13 +373,13 @@ public class VRRig : MonoBehaviour
         if (PlayerController.instance.sprinting)
             mapTool.Active = false;
 
-        // Right hand "let-go" logic
-        if (mapTool.Active && !Actions.Instance["MapGrabRight"].IsPressed() && !mapHeldLeftHand &&
-            mapTool.HideLerp <= 0)
-            mapTool.Active = false;
+        // "Let-go" logic: release the grip (hold), or grip again with the holding hand (toggle)
+        var holdAction = Actions.Instance[mapHeldLeftHand ? "MapGrabLeft" : "MapGrabRight"];
+        var letGo = Plugin.Config.ToggleMap.Value
+            ? activeBefore && holdAction.WasPressedThisFrame()
+            : !holdAction.IsPressed();
 
-        // Left hand "let-go" logic
-        if (mapTool.Active && !Actions.Instance["MapGrabLeft"].IsPressed() && mapHeldLeftHand && mapTool.HideLerp <= 0)
+        if (mapTool.Active && letGo && mapTool.HideLerp <= 0)
             mapTool.Active = false;
 
         player.NetworkPlayer.UpdateMapRPC(mapHeldLeftHand, flashlight.hideFlashlight);

@@ -20,6 +20,8 @@ public class SettingsCategoryPage : MonoBehaviour
     {
         categoryText.text = categoryName;
 
+        // The menu's "Interface" button opens the config's "UI" section
+        var section = categoryName == "Interface" ? "UI" : categoryName;
         var positionOffset = -50f;
 
         if (categoryName == "General")
@@ -32,7 +34,7 @@ public class SettingsCategoryPage : MonoBehaviour
         
         foreach (var (def, val) in Plugin.Config.File)
         {
-            if (def.Section != categoryName)
+            if (def.Section != section)
                 continue;
 
             if (AccessTools.Property(typeof(Config), def.Key) is not { } property)
@@ -45,7 +47,7 @@ public class SettingsCategoryPage : MonoBehaviour
                 ? Instantiate(AssetCollection.BoolSetting, scrollerTransform)
                 : Instantiate(AssetCollection.SliderSetting, scrollerTransform)).GetComponent<SettingOption>();
 
-            setting.settingCategory = categoryName;
+            setting.settingCategory = section;
             setting.settingName = def.Key;
             setting.settingDisplayName = descriptor.CustomName;
             setting.rectTransform.anchoredPosition += new Vector2(0, positionOffset);

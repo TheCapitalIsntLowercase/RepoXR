@@ -240,7 +240,8 @@ internal static class InputPatches
 
         var index = action.GetBindingIndex(VRInputSystem.Instance.CurrentControlScheme);
 
-        __result = __instance.InputDisplayGetString(action, index);
+        // 0.5 keys without a VR binding (vanilla controls page) have no binding in the VR scheme
+        __result = index < 0 ? "Unassigned" : __instance.InputDisplayGetString(action, index);
 
         return false;
     }
@@ -252,6 +253,12 @@ internal static class InputPatches
     [HarmonyPrefix]
     private static bool InputDisplayGetString(InputAction _action, int _index, ref string __result)
     {
+        if (_index < 0 || _index >= _action.bindings.Count)
+        {
+            __result = "Unassigned";
+            return false;
+        }
+
         var binding = _action.bindings[_index].effectivePath;
         __result = Utils.GetControlSpriteString(binding);
 
