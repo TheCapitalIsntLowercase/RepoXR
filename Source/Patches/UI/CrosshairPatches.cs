@@ -24,7 +24,7 @@ internal static class CrosshairPatches
         rect.sizeDelta = new Vector2(40, 40);
         rect.localScale = Vector3.one * 0.01f;
 
-        __instance.transform.parent = offset.transform;
+        __instance.transform.SetParent(offset.transform, true);
         __instance.transform.localPosition = Vector3.zero;
         __instance.transform.localRotation = Quaternion.identity;
         __instance.transform.localScale = Vector3.one;

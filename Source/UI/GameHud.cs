@@ -82,7 +82,7 @@ public class GameHud : MonoBehaviour
         var tumbleUi = TumbleUI.instance;
         var tumbleRect = tumbleUi.GetComponent<RectTransform>();
 
-        tumbleRect.transform.parent = OverlayCanvas.transform;
+        tumbleRect.SetParent(OverlayCanvas.transform, true);
         
         tumbleRect.anchorMin = Vector2.zero;
         tumbleRect.anchorMax = Vector2.one;

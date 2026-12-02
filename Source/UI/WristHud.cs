@@ -35,6 +35,19 @@ public class WristHud : MonoBehaviour
     private static readonly Vector2 CanvasSize = new(320, 320);
     private static readonly Color StrapColor = new(0.30f, 0.17f, 0.09f);
     private static readonly Color BuckleColor = new(0.55f, 0.52f, 0.47f);
+    // Strap texture repeats this many times around the arm (one texel is about 2 mm, like the game's props)
+    private const int StrapTextureRepeats = 10;
+    // Powered-on CRT glass when the map is not showing, a faint green like the map tool's screen
+    private static readonly Color StandbyGlow = new(0.012f, 0.045f, 0.022f);
+    // How fast the HUD turns to the next upright side of the screen, degrees per second
+    private const float CanvasTurnSpeed = 540f;
+    private static readonly Vector3[] Sides = [Vector3.right, Vector3.left, Vector3.forward, Vector3.back];
+    // The map tool's own power on/off sounds, quieter, for when the terminal wakes the map
+    private const float SoundVolume = 0.45f;
+    // Dark status bar behind the two HUD rows (health/goal, energy/haul), so the text never sits on top of the map
+    private const float StatusBarHeight = 104f;
+    private static readonly Color StatusBarColor = new(0, 0, 0, 0.78f);
+    private static readonly Color StatusLineColor = new(0.2f, 0.85f, 0.25f, 0.55f);
 
     // Device centre along the arm, arm-local units from the shoulder end. Attached: 16 cm behind the hand anchor
     // (0.582), on the forearm with a gap to the flashlight held in that hand. Detached: the stub's thick back end, so
@@ -74,6 +87,7 @@ public class WristHud : MonoBehaviour
 
     private CanvasGroup group;
     private RectMask2D mask;
+    private GameObject statusBar;
     private Transform head;
     private RectTransform rect;
 
@@ -81,17 +95,20 @@ public class WristHud : MonoBehaviour
     private Transform? screen;
     private MeshRenderer? mapScreen;
     private Material? mapScreenIdle;
+    private Quaternion mapToScreen; // map quad rotation relative to the screen anchor, for the HUD's default side
     private bool mapOwned;
 
     private readonly MeshFilter?[] straps = new MeshFilter?[2];
     private readonly Transform?[] buckles = new Transform?[2];
     private Material? strapMaterial, buckleMaterial;
+    private Texture2D? strapTexture;
     private float builtScale, builtCentre;
 
     private Transform? arm;
     private Transform? controller;
     private bool leftArm;
     private Vector3 canvasUp = Vector3.right;
+    private float canvasAngle;
 
     private Transform beltParent;
     private Vector3 beltPosition;
@@ -111,6 +128,7 @@ public class WristHud : MonoBehaviour
         // Keep HUD elements that slide in and out inside the screen glass
         mask = gameObject.AddComponent<RectMask2D>();
         mask.enabled = false;
+        statusBar = CreateStatusBar();
 
         beltParent = transform.parent;
         beltPosition = transform.localPosition;
@@ -134,7 +152,13 @@ public class WristHud : MonoBehaviour
                 r.shadowCastingMode = ShadowCastingMode.Off;
 
             if (mapScreen)
-                mapScreenIdle = mapScreen!.sharedMaterial;
+            {
+                mapScreenIdle = new Material(mapScreen!.sharedMaterial);
+                mapScreenIdle.SetColor("_EmissionColor", StandbyGlow);
+                mapScreen.sharedMaterial = mapScreenIdle;
+                if (screen)
+                    mapToScreen = Quaternion.Inverse(screen!.rotation) * mapScreen.transform.rotation;
+            }
 
             CreateStraps(terminal.GetComponentInChildren<MeshRenderer>().sharedMaterial);
         }
@@ -156,11 +180,21 @@ public class WristHud : MonoBehaviour
 
         foreach (var strap in straps)
             if (strap)
-                Destroy(strap!.gameObject);
+            {
+                Destroy(strap!.sharedMesh);
+                Destroy(strap.gameObject);
+            }
 
         foreach (var buckle in buckles)
             if (buckle)
                 Destroy(buckle!.gameObject);
+
+        foreach (var material in new[] { strapMaterial, buckleMaterial, mapScreenIdle })
+            if (material)
+                Destroy(material);
+
+        if (strapTexture)
+            Destroy(strapTexture);
     }
 
     private void OnSettingChanged(object sender, System.EventArgs e) => Apply();
@@ -212,6 +246,7 @@ public class WristHud : MonoBehaviour
             terminal!.SetActive(terminalMode);
         SetStrapsActive(terminalMode);
         mask.enabled = terminalMode;
+        statusBar.SetActive(terminalMode);
 
         if (Mode == Config.HUDModeOption.Belt)
         {
@@ -334,12 +369,14 @@ public class WristHud : MonoBehaviour
     private void CreateStraps(Material deviceMaterial)
     {
         strapMaterial = new Material(deviceMaterial);
-        strapMaterial.SetTexture("_AlbedoTexture", Texture2D.whiteTexture);
-        strapMaterial.SetColor("_AlbedoColor", StrapColor);
+        strapMaterial.SetTexture("_AlbedoTexture", StrapTexture());
+        strapMaterial.SetColor("_AlbedoColor", Color.white);
 
-        buckleMaterial = new Material(strapMaterial);
+        buckleMaterial = new Material(deviceMaterial);
+        buckleMaterial.SetTexture("_AlbedoTexture", Texture2D.whiteTexture);
         buckleMaterial.SetColor("_AlbedoColor", BuckleColor);
         buckleMaterial.SetFloat("_Metallic", 0.6f);
+        buckleMaterial.SetFloat("_Smoothness", 0.45f);
 
         for (var i = 0; i < 2; i++)
         {
@@ -357,6 +394,38 @@ public class WristHud : MonoBehaviour
             buckleRenderer.shadowCastingMode = ShadowCastingMode.Off;
             buckles[i] = buckle.transform;
         }
+    }
+
+    private GameObject CreateStatusBar()
+    {
+        var bar = new GameObject("Terminal Status Bar", typeof(RectTransform), typeof(Image));
+        var barRect = (RectTransform)bar.transform;
+        barRect.SetParent(rect, false);
+        barRect.SetAsFirstSibling(); // behind the HUD elements
+        barRect.anchorMin = new Vector2(0, 1);
+        barRect.anchorMax = Vector2.one;
+        barRect.pivot = new Vector2(0.5f, 1);
+        barRect.sizeDelta = new Vector2(0, StatusBarHeight);
+        barRect.anchoredPosition = Vector2.zero;
+        var image = bar.GetComponent<Image>();
+        image.color = StatusBarColor;
+        image.raycastTarget = false;
+
+        var line = new GameObject("Line", typeof(RectTransform), typeof(Image));
+        var lineRect = (RectTransform)line.transform;
+        lineRect.SetParent(barRect, false);
+        lineRect.anchorMin = Vector2.zero;
+        lineRect.anchorMax = new Vector2(1, 0);
+        lineRect.pivot = new Vector2(0.5f, 0);
+        lineRect.sizeDelta = new Vector2(-16, 3);
+        lineRect.anchoredPosition = Vector2.zero;
+        var lineImage = line.GetComponent<Image>();
+        lineImage.color = StatusLineColor;
+        lineImage.raycastTarget = false;
+
+        bar.layer = line.layer = gameObject.layer;
+        bar.SetActive(false);
+        return bar;
     }
 
     private void SetStrapsActive(bool active)
@@ -384,6 +453,40 @@ public class WristHud : MonoBehaviour
             filter.gameObject.layer = layer;
             buckles[i]!.gameObject.layer = layer;
         }
+    }
+
+    /// <summary>
+    /// Worn leather in the game's low-res style: darker burnished edges, a dashed stitch line along each edge and a little
+    /// grain. 8 texels around (repeated) by 8 across the strap, point filtered.
+    /// </summary>
+    private Texture2D StrapTexture()
+    {
+        const int size = 8;
+        var thread = StrapColor * 1.55f;
+        var pixels = new Color[size * size];
+
+        for (var y = 0; y < size; y++)
+        for (var x = 0; x < size; x++)
+        {
+            var grain = ((x * 7 + y * 13) % 5 - 2) * 0.025f;
+            var color = StrapColor * (1 + grain);
+
+            if (y is 0 or size - 1)
+                color = StrapColor * 0.62f;
+            else if (y is 1 or size - 2 && x % 4 < 2)
+                color = thread;
+
+            color.a = 1;
+            pixels[y * size + x] = color;
+        }
+
+        strapTexture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+        {
+            name = "Wrist Terminal Strap", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Repeat
+        };
+        strapTexture.SetPixels(pixels);
+        strapTexture.Apply(false, true);
+        return strapTexture;
     }
 
     /// <summary>
@@ -423,7 +526,7 @@ public class WristHud : MonoBehaviour
                         2 => dir * (inner[0] + thickness * k) + Vector3.forward * z[0], // back rim, in to out
                         _ => dir * (inner[1] + thickness * k) + Vector3.forward * z[1] // front rim, in to out
                     };
-                    uvs[v] = new Vector2((float)s / segments, k);
+                    uvs[v] = new Vector2((float)s / segments * StrapTextureRepeats, k);
                     v++;
                 }
             }
@@ -466,7 +569,7 @@ public class WristHud : MonoBehaviour
 
         var best = canvasUp;
         var bestDot = force ? float.MinValue : Vector3.Dot(canvasUp, viewUp) + 0.25f; // hysteresis
-        foreach (var candidate in new[] { Vector3.right, Vector3.left, Vector3.forward, Vector3.back })
+        foreach (var candidate in Sides)
         {
             var dot = Vector3.Dot(candidate, viewUp);
             if (dot > bestDot)
@@ -477,8 +580,16 @@ public class WristHud : MonoBehaviour
         }
 
         canvasUp = best;
+
+        // Turn to the new side quickly instead of jumping, and turn the map with the HUD so both stay upright
+        var target = Vector3.SignedAngle(Vector3.right, canvasUp, Vector3.up);
+        canvasAngle = force ? target : Mathf.MoveTowardsAngle(canvasAngle, target, CanvasTurnSpeed * Time.deltaTime);
+        var turn = Quaternion.AngleAxis(canvasAngle, Vector3.up);
+
         // A canvas is read looking along its forward, i.e. into the screen (-Y)
-        transform.localRotation = Quaternion.LookRotation(Vector3.down, canvasUp);
+        transform.localRotation = turn * Quaternion.LookRotation(Vector3.down, Vector3.right);
+        if (mapScreen)
+            mapScreen!.transform.rotation = screen!.rotation * turn * mapToScreen;
     }
 
     internal bool Looking => looking;
@@ -504,6 +615,7 @@ public class WristHud : MonoBehaviour
             {
                 Map.Instance.ActiveSet(true);
                 mapOwned = true;
+                MapToolController.instance.SoundStart?.Play(screen!.position, SoundVolume);
             }
 
             mapScreen!.sharedMaterial = MapToolController.instance.DisplayMaterial;
@@ -514,7 +626,11 @@ public class WristHud : MonoBehaviour
         ShowingMap = false;
 
         if (mapOwned && Map.Instance && MapToolController.instance && !MapToolController.instance.Active)
+        {
             Map.Instance.ActiveSet(false);
+            if (isActiveAndEnabled && screen)
+                MapToolController.instance.SoundStop?.Play(screen!.position, SoundVolume);
+        }
 
         mapOwned = false;
         mapScreen!.sharedMaterial = mapScreenIdle;

@@ -83,7 +83,7 @@ public class MainMenu : MonoBehaviour
 
         // Move top menu selection outline
         var selection = FindObjectOfType<MenuSelectionBoxTop>(true);
-        selection.transform.parent.parent = selection.transform.parent.parent.parent;
+        selection.transform.parent.SetParent(selection.transform.parent.parent.parent, true);
     }
 
     /// <summary>
