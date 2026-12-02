@@ -255,6 +255,12 @@ public class VRRig : MonoBehaviour
     private Vector3 MapSecondaryPosition => VRSession.IsLeftHanded ? mapRightPosition : mapLeftPosition;
 
     private bool mapHovered;
+    private float mapUnhoveredTime;
+
+    // Hip zone sits where resting hands hang, so by default only the over-the-shoulder zones pick up the map
+    private Collider[] MapPickupColliders => Plugin.Config.MapHolster.Value == Config.MapHolsterOption.Hip
+        ? [mapPickupCollider, ..shoulderMapPickupColliders]
+        : shoulderMapPickupColliders;
 
     private void MapToolLogic()
     {
@@ -288,8 +294,8 @@ public class VRRig : MonoBehaviour
             return;
         }
 
-        var rightHandHovered = Utils.Collide(rightHandCollider, [mapPickupCollider, ..shoulderMapPickupColliders]);
-        var leftHandHovered = Utils.Collide(leftHandCollider, [mapPickupCollider, ..shoulderMapPickupColliders]);
+        var rightHandHovered = Utils.Collide(rightHandCollider, MapPickupColliders);
+        var leftHandHovered = Utils.Collide(leftHandCollider, MapPickupColliders);
 
         // Haptic touch logic
         if (!mapTool.Active && !mapHovered && leftHandHovered)
@@ -305,19 +311,27 @@ public class VRRig : MonoBehaviour
             HapticManager.Impulse(HapticManager.Hand.Right, HapticManager.Type.Impulse);
         }
         else if (mapTool.Active || (!leftHandHovered && !rightHandHovered))
-            mapHovered = false;
+        {
+            // Re-arm the pulse only after the hand has been clear for a moment, so jitter on the zone edge is silent
+            mapUnhoveredTime += Time.deltaTime;
+            if (mapTool.Active || mapUnhoveredTime > 0.4f)
+                mapHovered = false;
+        }
+
+        if (leftHandHovered || rightHandHovered)
+            mapUnhoveredTime = 0;
 
         // Flashlight hide logic (before picking up)
         if (!mapTool.Active &&
             Utils.Collide(VRSession.IsLeftHanded ? rightHandCollider : leftHandCollider,
-                [mapPickupCollider, ..shoulderMapPickupColliders]) && !PlayerController.instance.sprinting)
+                MapPickupColliders) && !PlayerController.instance.sprinting)
             flashlight.hideFlashlight = !headlampEnabled;
         else if (!mapTool.Active)
             flashlight.hideFlashlight = false;
 
         // Right hand pickup logic
         if (!mapTool.Active && Actions.Instance["MapGrabRight"].WasPressedThisFrame() &&
-            Utils.Collide(rightHandCollider, [mapPickupCollider, ..shoulderMapPickupColliders]) &&
+            Utils.Collide(rightHandCollider, MapPickupColliders) &&
             !PlayerController.instance.sprinting)
             if (mapTool.HideLerp >= 1)
             {
@@ -336,7 +350,7 @@ public class VRRig : MonoBehaviour
 
         // Left hand pickup logic
         if (!mapTool.Active && Actions.Instance["MapGrabLeft"].WasPressedThisFrame() &&
-            Utils.Collide(leftHandCollider, [mapPickupCollider, ..shoulderMapPickupColliders]) &&
+            Utils.Collide(leftHandCollider, MapPickupColliders) &&
             !PlayerController.instance.sprinting)
             if (mapTool.HideLerp >= 1)
             {

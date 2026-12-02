@@ -72,18 +72,25 @@ internal static class PhysGrabberPatches
         if (__instance.overrideGrabTimer > 0)
             return;
 
-        var grabbed = __instance.grabbed
-            ? AssetCollection.GrabberHapticCurve.EvaluateTimed(__instance.loopSound.Source.pitch * 1.12667f) * 0.1f
-            : 0;
+        // One short pulse on grab and release instead of buzzing the whole time something is held (battery, annoyance)
+        if (__instance.grabbed != wasGrabbed)
+        {
+            wasGrabbed = __instance.grabbed;
+            HapticManager.Impulse(HapticManager.Hand.Dominant, HapticManager.Type.Impulse, wasGrabbed ? 0.25f : 0.1f, 0.05f);
+        }
+
+        // Overcharge is a warning that the object is about to break free, so that one stays continuous
         var overcharge = __instance.physGrabBeamOverChargeFloat * 0.4f *
                          AssetCollection.OverchargeHapticCurve.EvaluateTimed(__instance.physGrabBeamOverChargeFloat *
                                                                              3);
 
-        if (grabbed + overcharge <= 0)
+        if (overcharge <= 0)
             return;
 
-        HapticManager.Impulse(HapticManager.Hand.Dominant, HapticManager.Type.Continuous, grabbed + overcharge);
+        HapticManager.Impulse(HapticManager.Hand.Dominant, HapticManager.Type.Continuous, overcharge);
     }
+
+    private static bool wasGrabbed;
 
     /// <summary>
     /// When grabbing items, shoot rays out of the hand, instead of the camera

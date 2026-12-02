@@ -77,34 +77,32 @@ public class MainMenu : MonoBehaviour
         selection.transform.parent.parent = selection.transform.parent.parent.parent;
     }
 
-    private bool marketingLogged;
+    private bool marketingFixed;
 
     /// <summary>
-    /// The 0.5 marketing popup scales in from zero. Text meshes built at that scale on a world space canvas keep a
-    /// broken SDF scale and draw every glyph as a solid block, so rebuild them while the popup is shown.
+    /// The 0.5 marketing popup text draws every glyph as a solid block in VR, while menu buttons using the same
+    /// typeface render fine. The popup uses a runtime copy of the font ("... SDF 1"), so give it the buttons' font.
     /// </summary>
     private void LateUpdate()
     {
-        if (!MenuPageMain.instance)
+        if (marketingFixed || !MenuPageMain.instance || !MenuPageMain.instance.tutorialButton)
+            return;
+
+        var reference = MenuPageMain.instance.tutorialButton.GetComponentInChildren<TMPro.TMP_Text>(true);
+        if (!reference)
             return;
 
         foreach (var text in new[] { MenuPageMain.instance.marketingTitleText, MenuPageMain.instance.marketingMessageText })
         {
-            if (!text || !text.isActiveAndEnabled)
+            if (!text || text.font == reference.font)
                 continue;
 
-            text.ForceMeshUpdate();
-
-            if (marketingLogged || text != MenuPageMain.instance.marketingMessageText)
-                continue;
-
-            // shortcut: one-off diagnostic until the popup is confirmed readable in the headset, then remove
-            marketingLogged = true;
-            var material = text.fontSharedMaterial;
-            Logger.LogDebug($"[MarketingPopup] font={text.font?.name} material={material?.name} " +
-                            $"shader={material?.shader.name} atlas={(material && material.mainTexture ? material.mainTexture.name : "none")} " +
-                            $"lossyScale={text.transform.lossyScale}");
+            Logger.LogDebug($"[MarketingPopup] {text.name}: font {text.font?.name} -> {reference.font.name}");
+            text.font = reference.font;
+            text.fontSharedMaterial = reference.font.material;
         }
+
+        marketingFixed = true;
     }
 
     private void SetupControllers()

@@ -29,8 +29,10 @@ public class XRRayInteractorManager : MonoBehaviour
         (rightInteractor, rightRenderer) = CreateInteractorController("Right");
 
         // Reference mode: the reader's embedded actions are unused, the referenced asset actions are the real ones
-        UIPress(leftInteractor).performed += LeftControllerPressed;
-        UIPress(rightInteractor).performed += RightControllerPressed;
+        leftPress = UIPress(leftInteractor);
+        rightPress = UIPress(rightInteractor);
+        leftPress.performed += LeftControllerPressed;
+        rightPress.performed += RightControllerPressed;
 
         UpdateActiveController(ActiveController.Right);
     }
@@ -39,12 +41,13 @@ public class XRRayInteractorManager : MonoBehaviour
     {
         Instance = null;
 
-        // The interactors can already be destroyed when the game quits
-        if (leftInteractor && leftInteractor.uiPressInput.inputActionReferencePerformed)
-            UIPress(leftInteractor).performed -= LeftControllerPressed;
-        if (rightInteractor && rightInteractor.uiPressInput.inputActionReferencePerformed)
-            UIPress(rightInteractor).performed -= RightControllerPressed;
+        // Unsubscribe from the cached actions: the interactors can already be destroyed when the game quits
+        if (leftPress != null) leftPress.performed -= LeftControllerPressed;
+        if (rightPress != null) rightPress.performed -= RightControllerPressed;
     }
+
+    private InputAction? leftPress;
+    private InputAction? rightPress;
 
     private static InputAction UIPress(XRRayInteractor interactor) =>
         interactor.uiPressInput.inputActionReferencePerformed.action;

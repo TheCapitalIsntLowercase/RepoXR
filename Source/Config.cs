@@ -54,6 +54,13 @@ public class Config(string assemblyPath, ConfigFile file)
                 "Controls how much haptic feedback you will experience while playing with the VR mod.",
                 new AcceptableValueEnum<HapticFeedbackOption>()));
 
+    [ConfigDescriptor(customName: "Map Holster", enumDisableBar: true)]
+    public ConfigEntry<MapHolsterOption> MapHolster { get; } = file.Create("Gameplay", nameof(MapHolster),
+        MapHolsterOption.Shoulder,
+        new ConfigDescription(
+            "Where you reach to take out the map. Shoulder: over either shoulder. Hip: also at the hip, where resting hands can bump it.",
+            new AcceptableValueEnum<MapHolsterOption>()));
+
     [ConfigDescriptor(customName: "Eye Tracking", trueText: "Enabled", falseText: "Disabled")]
     public ConfigEntry<bool> EnableEyeTracking { get; } = file.Create("Gameplay", nameof(EnableEyeTracking), true,
         "If supported by the headset, use eye tracking to move your characters pupils for other players and for checking line of sight with enemies.");
@@ -229,6 +236,12 @@ public class Config(string assemblyPath, ConfigFile file)
         Off,
         Reduced,
         All
+    }
+
+    public enum MapHolsterOption
+    {
+        Shoulder,
+        Hip
     }
 
     public enum HUDModeOption
