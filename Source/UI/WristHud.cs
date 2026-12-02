@@ -29,6 +29,9 @@ public class WristHud : MonoBehaviour
     private RectTransform rect;
     private GameObject? terminal;
     private Transform? screen;
+    private MeshRenderer? mapScreen;
+    private Material? mapScreenIdle;
+    private bool mapOwned;
 
     private Transform beltParent;
     private Vector3 beltPosition;
@@ -58,6 +61,11 @@ public class WristHud : MonoBehaviour
             foreach (var t in terminal.GetComponentsInChildren<Transform>())
                 if (t.name == "ScreenAnchor")
                     screen = t;
+                else if (t.name == "MapScreen")
+                    mapScreen = t.GetComponent<MeshRenderer>();
+
+            if (mapScreen)
+                mapScreenIdle = mapScreen.sharedMaterial;
         }
 
         Plugin.Config.HUDMode.SettingChanged += OnSettingChanged;
@@ -69,6 +77,8 @@ public class WristHud : MonoBehaviour
     {
         Plugin.Config.HUDMode.SettingChanged -= OnSettingChanged;
         Plugin.Config.LeftHandDominant.SettingChanged -= OnSettingChanged;
+
+        SetMap(false);
 
         if (terminal)
             Destroy(terminal);
@@ -82,6 +92,9 @@ public class WristHud : MonoBehaviour
 
         if (terminal)
             terminal.SetActive(wrist);
+
+        if (!wrist)
+            SetMap(false);
 
         if (!wrist)
         {
@@ -137,5 +150,42 @@ public class WristHud : MonoBehaviour
 
         group.alpha = Mathf.MoveTowards(group.alpha, Mathf.Lerp(0.15f, 1f, Mathf.InverseLerp(0.3f, 0.7f, facing)),
             Time.deltaTime * 6);
+
+        // Live map on the screen while the wrist is held up to look at; it only renders while looking
+        SetMap(Plugin.Config.WristMap.Value && facing > 0.6f && CanShowMap());
+    }
+
+    private static bool CanShowMap()
+    {
+        var player = PlayerController.instance ? PlayerController.instance.playerAvatarScript : null;
+        return Map.Instance && MapToolController.instance && player && !player.isDisabled && !SemiFunc.MenuLevel();
+    }
+
+    /// <summary>
+    /// Show the map tool's display (the map camera feed) on the terminal screen. The map is only switched on and off
+    /// here when the map tool itself is not in use, so taking out the map tool keeps working as before.
+    /// </summary>
+    private void SetMap(bool show)
+    {
+        if (!mapScreen)
+            return;
+
+        if (show)
+        {
+            if (!MapToolController.instance.Active && !Map.Instance.Active)
+            {
+                Map.Instance.ActiveSet(true);
+                mapOwned = true;
+            }
+
+            mapScreen.sharedMaterial = MapToolController.instance.DisplayMaterial;
+            return;
+        }
+
+        if (mapOwned && Map.Instance && MapToolController.instance && !MapToolController.instance.Active)
+            Map.Instance.ActiveSet(false);
+
+        mapOwned = false;
+        mapScreen.sharedMaterial = mapScreenIdle;
     }
 }
