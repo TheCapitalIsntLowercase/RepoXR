@@ -1,4 +1,6 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
+using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
 
@@ -14,9 +16,15 @@ internal static class DebugPatches
     [HarmonyTranspiler]
     private static IEnumerable<CodeInstruction> InjectVRTextPatch(IEnumerable<CodeInstruction> instructions)
     {
+        // R.E.P.O. 0.5 builds the text by concatenation: version.title + "\n" + username + ...
         return new CodeMatcher(instructions)
-            .MatchForward(false, new CodeMatch(OpCodes.Ldstr, "{0}\n{1} ({2})"))
-            .SetOperandAndAdvance("{0} (VR)\n{1} ({2})")
+            .MatchForward(true,
+                new CodeMatch(ins => ins.opcode == OpCodes.Ldfld && ins.operand is FieldInfo { Name: "title" }))
+            .ThrowIfInvalid("version title not found in DebugTesterUI.OnGUI")
+            .Advance(1)
+            .Insert(new CodeInstruction(OpCodes.Call, ((Func<string, string>)AppendVR).Method))
             .InstructionEnumeration();
+
+        static string AppendVR(string title) => title + " (VR)";
     }
 }

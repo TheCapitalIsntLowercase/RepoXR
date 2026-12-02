@@ -6,18 +6,12 @@
 
 | Status | Count |
 |---|---|
-| Broken | 5 |
-| NoEffect | 9 |
+| NoEffect | 8 |
 | Unverified | 6 |
-| Ok | 229 |
+| Ok | 232 |
 
 | Status | Patch | Kind | Target | Detail |
 |---|---|---|---|---|
-| Broken | `DebugPatches.InjectVRTextPatch` | Transpiler | `DebugTesterUI.OnGUI` | Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index') |
-| Broken | `ItemVehiclePatches.ApplyVehicleDriftPatch` | Transpiler | `ItemVehicle.ApplyVehicleDrift` | Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index') |
-| Broken | `ItemVehiclePatches.ApplyVehicleSteeringPatch` | Transpiler | `ItemVehicle.ApplyVehicleSteering` | Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index') |
-| Broken | `ItemVehiclePatches.UpdateSteeringPatch` | Transpiler | `ItemVehicle.UpdateSteering` | Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index') |
-| Broken | `ValuableArcticSnowBikePatches.BikeHandSteeringPatch` | Transpiler | `ValuableArcticSnowBike.UpdateSteering` | Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index') |
 | NoEffect | `InputPatches.MenuElementSliderPlayerMicGainSteamMouseInputs` | Transpiler | `MenuElementSliderPlayerMicGainSteam.Update` | output identical to original IL |
 | NoEffect | `InputPatches.PatchHoverLogicMouseInputs` | Transpiler | `MenuButton.HoverLogic` | output identical to original IL |
 | NoEffect | `InputPatches.PatchMenuButtonArrowMouseInputs` | Transpiler | `MenuButtonArrow.Update` | output identical to original IL |
@@ -26,7 +20,6 @@
 | NoEffect | `InputPatches.PatchMenuElementServerMouseInputs` | Transpiler | `MenuElementServer.Update` | output identical to original IL |
 | NoEffect | `InputPatches.PatchMenuPlayerListedSteamMouseInputs` | Transpiler | `MenuPlayerListedSteam.Update` | output identical to original IL |
 | NoEffect | `InputPatches.PatchMenuSliderUpdateMouseInputs` | Transpiler | `MenuSlider.Update` | output identical to original IL |
-| NoEffect | `ItemVehiclePatches.ApplyVehicleMovementPatch` | Transpiler | `ItemVehicle.ApplyVehicleMovement` | output identical to original IL |
 | Unverified | `CosmeticPatches.InstantiateCosmeticVRPatch` | Transpiler | `PlayerCosmetics.SetupCosmeticsLogic` | needs game runtime: ECall methods must be packaged into a system module. |
 | Unverified | `EnemyOnScreenPatches.LogicPatch` | Transpiler | `EnemyOnScreen.Logic [Enumerator]` | stack check unsupported on original IL: #261 ret with stack 0, expected 1 |
 | Unverified | `InventoryPatches.MinimumScaleEquip` | Transpiler | `ItemEquippable.AnimateEquip [Enumerator]` | needs game runtime: ECall methods must be packaged into a system module. |
@@ -73,6 +66,7 @@
 | Ok | `CrosshairPatches.OnOverchargeCreate` | Postfix | `OverchargeRoundBarUI.Start` |  |
 | Ok | `CrouchPatches.CrouchPositionPatch` | Postfix | `CameraCrouchPosition.Update` |  |
 | Ok | `CrouchPatches.KeepCrouchTogglePatch` | Transpiler | `PlayerController.Update` | 531 -> 531 instructions |
+| Ok | `DebugPatches.InjectVRTextPatch` | Transpiler | `DebugTesterUI.OnGUI` | 257 -> 258 instructions |
 | Ok | `EnemyBeamerPatches.BeamerLaserHaptic` | Postfix | `EnemyBeamer.LaserLogic` |  |
 | Ok | `EnemyCeilingEyePatches.EyeAttachHapticFeedback` | Postfix | `EnemyCeilingEye.Update` |  |
 | Ok | `EnemyCeilingEyePatches.SetCameraSoftRotationPatch` | Transpiler | `EnemyCeilingEye.Update` | 171 -> 183 instructions |
@@ -134,6 +128,7 @@
 | Ok | `ItemStaffPatches.VoidStaffWorldUpPatch` | Transpiler | `ItemStaffVoid.AlignToWorldUp` | 42 -> 42 instructions |
 | Ok | `ItemStaffPatches.ZeroGravityStaffPitchPatch` | Transpiler | `ItemStaffZeroGravity.SetCameraPitch` | 54 -> 54 instructions |
 | Ok | `ItemStaffPatches.ZeroGravityStaffWorldUpPatch` | Transpiler | `ItemStaffZeroGravity.AlignToWorldUp` | 42 -> 42 instructions |
+| Ok | `ItemVehiclePatches.ControlCameraForwardPatch` | Transpiler | `ItemVehicle.ControlCameraForward [Getter]` | 12 -> 12 instructions |
 | Ok | `ItemVehiclePatches.DriftDeadzonePatch` | Transpiler | `ItemVehicle.ApplyVehicleDrift` | 712 -> 713 instructions |
 | Ok | `ItemVehiclePatches.LateUpdatePatch` | Transpiler | `ItemVehicle.LocalMeshUpdate` | 1459 -> 1459 instructions |
 | Ok | `LeaveMyLeaveAlonePatch.Prefix` | Prefix | `ILManipulator.WriteTo` |  |
@@ -255,6 +250,7 @@
 | Ok | `UniversalFlashlightPatches.OnFlashlightAim` | Postfix | `FlashlightLightAim.Update` |  |
 | Ok | `UniversalInventoryPatches.DontMeleeWhenEquipped` | Prefix | `ItemMelee.FixedUpdate` |  |
 | Ok | `UniversalMapToolPatches.MapToolAnimationPatch` | Transpiler | `MapToolController.Update` | 468 -> 470 instructions |
+| Ok | `ValuableArcticSnowBikePatches.BikeHandSteeringPatch` | Transpiler | `ValuableArcticSnowBike.DriveHeadingUpdate` | 38 -> 37 instructions |
 | Ok | `ValuableCrystalBallPatches.ArmMovePatch` | Transpiler | `CrystalBallValuable.StateActive` | 240 -> 236 instructions |
 | Ok | `ValuableCrystalBallPatches.LookAtPlayerPatch` | Transpiler | `CrystalBallValuable.StateActive` | 240 -> 243 instructions |
 | Ok | `ValuableCrystalBallPatches.ResetCameraAim` | Postfix | `CrystalBallValuable.ResetCameraAim` |  |

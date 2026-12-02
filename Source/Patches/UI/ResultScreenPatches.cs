@@ -16,7 +16,9 @@ internal static class ResultScreenPatches
         if (!__instance.stateImpulse) return;
 
         __instance.skipText.spriteAsset = AssetCollection.TMPInputsSpriteAsset;
-        RepoXR.UI.LoadingUI.instance.ResetPosition();
+        // 0.5 loads the next scene additively, so the old camera (and its loading canvas) can already be gone
+        if (RepoXR.UI.LoadingUI.instance)
+            RepoXR.UI.LoadingUI.instance.ResetPosition();
     }
 
     /// <summary>

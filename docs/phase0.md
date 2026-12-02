@@ -44,8 +44,8 @@ match fails can still emit IL that only fails at JIT time in the game). Full out
 | MOVED | `MenuPageSavesPatches` (2), `MenuTextInputPatches` (4) | Rename/create/search pages replaced by `MenuPagePopUpTextInput` | Rewrite against the popup |
 | GONE | `PasswordMenuPatches.TextCursorPatch` | `MenuPagePassword.PasswordTextSet` removed | Rewrite |
 | REWRITE (IL changed) | `PhysGrabberPatches.DisableTurningPatch`, `ObjectTurningPatches` | `ObjectTurning` split into `ObjectTurnAccelerationGet` / `ObjectTurningInputUpdate` / `ObjectTurningGridUpdate` | Done: retargeted to the new methods |
-| REWRITE (IL changed) | `ItemVehiclePatches` drift/steering/updateSteering, `ValuableArcticSnowBikePatches.BikeHandSteeringPatch` | Vehicle code reworked | Re-implement |
-| REWRITE (IL changed) | `DebugPatches.InjectVRTextPatch` | Debug UI changed | Low priority |
+| REWRITE (IL changed) | `ItemVehiclePatches` drift/steering/updateSteering, `ValuableArcticSnowBikePatches.BikeHandSteeringPatch` | Vehicle code reworked | Done: one patch on the new `ItemVehicle.ControlCameraForward` getter; snow bike on `DriveHeadingUpdate` |
+| REWRITE (IL changed) | `DebugPatches.InjectVRTextPatch` | Debug UI changed | Done: append to `version.title` |
 | NO-EFFECT | 8 `InputPatches.*MouseInputs` / `PatchMenuElementSaveFile` | Menus click through `InputKey.UIClick` instead of the mouse button | Drive `UIClick` from VR, drop these transpilers |
 | NO-EFFECT | `ItemVehiclePatches.ApplyVehicleMovementPatch` | Vehicle code reworked | Re-implement |
 | UNVERIFIED | `CosmeticPatches`, `InventoryPatches` (2), `TutorialPatches.SwitchPagePatch`, `UniversalMapToolPatches.MapToolTransformPatch` | Transpiler touches a Unity native call at patch time; can only run in game. `InventoryPatches` also hard-codes compiler names like `<AnimateEquip>d__55` | Verify in game; remove compiler-generated names |
