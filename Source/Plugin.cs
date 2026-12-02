@@ -70,7 +70,10 @@ public class Plugin : BaseUnityPlugin
         }
 
         if (!disableVr && InitializeVR())
+        {
             Flags |= Flags.VR;
+            Managers.AutoTest.CreateIfRequested();
+        }
 
         HarmonyPatcher.PatchUniversal();
         HarmonyPatcher.PatchNetworkRPCs();
@@ -85,7 +88,9 @@ public class Plugin : BaseUnityPlugin
         if (Environment.GetCommandLineArgs().Contains("--repoxr-debug-eyetracking", StringComparer.OrdinalIgnoreCase))
             Flags |= Flags.EyeTrackingDebug;
 
-        Native.BringGameWindowToFront();
+        // A self-test run stays in the background
+        if (!Managers.AutoTest.Requested)
+            Native.BringGameWindowToFront();
         Config.SetupGlobalCallbacks();
 
         SceneManager.sceneLoaded += UniversalEntrypoint.OnSceneLoad;

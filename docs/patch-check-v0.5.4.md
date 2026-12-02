@@ -8,7 +8,7 @@
 |---|---|
 | NoEffect | 8 |
 | Unverified | 6 |
-| Ok | 234 |
+| Ok | 235 |
 
 | Status | Patch | Kind | Target | Detail |
 |---|---|---|---|---|
@@ -202,6 +202,7 @@
 | Ok | `PostProcessingPatches.VRFilmGrain` | Prefix | `GraphicsManager.UpdateGrain` |  |
 | Ok | `PostProcessingPatches.VRMotionBlur` | Prefix | `GraphicsManager.UpdateMotionBlur` |  |
 | Ok | `PostProcessPatches.BlindingLightBloomVR` | Prefix | `SemiFunc.BlindingLightBloomEffect` |  |
+| Ok | `PostProcessPatches.CameraWrapOnMainCamera` | Postfix | `SemiTentacleCameraWrap.RenderCamera` |  |
 | Ok | `PostProcessPatches.OnPostProcessCreated` | Postfix | `PostProcessing.Awake` |  |
 | Ok | `PresencePatches.DiscordVRPresence` | Prefix | `DiscordManager.UpdateDiscordRichPresence` |  |
 | Ok | `PresencePatches.SteamVRPresence` | Transpiler | `RunManager.UpdateSteamRichPresence` | 177 -> 178 instructions |

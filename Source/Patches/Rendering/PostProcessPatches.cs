@@ -9,6 +9,19 @@ namespace RepoXR.Patches.Rendering;
 internal static class PostProcessPatches
 {
     /// <summary>
+    /// The tentacle "camera wrap" draws on the camera it returns and hides its layer from every other camera. VR turns
+    /// the on-top camera off (see VRSession), so wrap the main camera instead.
+    /// </summary>
+    [HarmonyPatch(typeof(SemiTentacleCameraWrap), nameof(SemiTentacleCameraWrap.RenderCamera))]
+    [HarmonyPostfix]
+    private static void CameraWrapOnMainCamera(ref Camera? __result)
+    {
+        if (__result && !__result!.enabled && __result.transform.parent &&
+            __result.transform.parent.GetComponent<Camera>() is { } main)
+            __result = main;
+    }
+
+    /// <summary>
     /// Add a custom post-processing manager on the base game's post-processing volume
     /// </summary>
     /// <param name="__instance"></param>

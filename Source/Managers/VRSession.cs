@@ -24,7 +24,9 @@ public class VRSession : MonoBehaviour
     public VRPlayer Player { get; private set; }
     public GameHud HUD { get; private set; }
     public FocusSphere FocusSphere { get; private set; }
-    
+
+    private Camera? topCamera;
+
     private void Awake()
     {
         Instance = this;
@@ -36,6 +38,14 @@ public class VRSession : MonoBehaviour
     private void OnDestroy()
     {
         Instance = null!;
+        Application.onBeforeRender -= KeepTopCameraOff;
+    }
+
+    // The game switches all of its cameras back on after resizing its render texture or a camera freeze
+    private void KeepTopCameraOff()
+    {
+        if (topCamera)
+            topCamera!.enabled = false;
     }
 
     private void InitializeVRSession()
@@ -47,10 +57,15 @@ public class VRSession : MonoBehaviour
         MainCamera.targetTexture = null;
         MainCamera.depth = 0;
         
-        // Setup "on top" camera
-        var topCamera = MainCamera.transform.Find("Camera Top").GetComponent<Camera>();
+        // The "on top" camera draws held items, the arms, the flashlight and the wrist HUD again after clearing depth.
+        // In VR that shows them through walls and costs a second deferred pass per eye (2-3 ms of GPU time), so draw
+        // its layers in the main pass instead. The camera object stays: game code looks it up by name.
+        topCamera = MainCamera.transform.Find("Camera Top").GetComponent<Camera>();
         topCamera.depth = 1;
         topCamera.targetTexture = null;
+        MainCamera.cullingMask |= topCamera.cullingMask;
+        topCamera.enabled = false;
+        Application.onBeforeRender += KeepTopCameraOff;
         
         // Initialize VR Player
         Player = PlayerController.instance.gameObject.AddComponent<VRPlayer>();

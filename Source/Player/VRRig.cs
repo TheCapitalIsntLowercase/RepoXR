@@ -481,6 +481,9 @@ public class VRRig : MonoBehaviour
     
     public void SetVisible(bool value)
     {
+        if (visible != value)
+            Logger.LogDebug($"[Rig] {(value ? "shown" : "hidden")} by {new System.Diagnostics.StackFrame(1).GetMethod()?.Name}");
+
         visible = value;
 
         leftArmMeshTransform.gameObject.SetActive(value);

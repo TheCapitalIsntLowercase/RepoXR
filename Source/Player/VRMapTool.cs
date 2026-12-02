@@ -105,7 +105,9 @@ public class VRMapTool : MonoBehaviour
         }
         else
         {
-            displayTexture.Release();
+            // The wrist terminal shows the same feed while it is looked at
+            if (!UI.WristHud.ShowingMap)
+                displayTexture.Release();
             light.intensity = Mathf.Lerp(light.intensity, 0, 4 * Time.deltaTime);
 
             if (light.intensity < 0.1f && shadowVisible)

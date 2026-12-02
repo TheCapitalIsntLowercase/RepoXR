@@ -79,14 +79,14 @@ public class Config(string assemblyPath, ConfigFile file)
     // UI configuration
 
     [ConfigDescriptor(customName: "HUD Position", enumDisableBar: true)]
-    public ConfigEntry<HUDModeOption> HUDMode { get; } = file.Create("UI", nameof(HUDMode), HUDModeOption.Wrist,
+    public ConfigEntry<HUDModeOption> HUDMode { get; } = file.Create("UI", nameof(HUDMode), HUDModeOption.Terminal,
         new ConfigDescription(
-            "Where health, energy and haul are shown. Wrist: a panel on the off-hand arm that turns to face you. Terminal (experimental): a wrist computer model with the live map. Belt: a plane at waist height that rises when you look down.",
+            "Where health, energy and haul are shown. Terminal: a wrist computer strapped to the off-hand arm, with the live map on its screen; turn your wrist to read it. Wrist: a flat panel above the off-hand arm that turns to face you. Belt: a plane at waist height that rises when you look down.",
             new AcceptableValueEnum<HUDModeOption>()));
 
     [ConfigDescriptor(customName: "Wrist Map")]
     public ConfigEntry<bool> WristMap { get; } = file.Create("UI", nameof(WristMap), true,
-        "Shows the live level map on the wrist terminal's screen while you look at it (HUD Position: Wrist).");
+        "Shows the live level map on the wrist terminal's screen while you look at it (HUD Position: Terminal).");
 
     [ConfigDescriptor(customName: "HUD Height", pointerSize: 0.01f, stepSize: 0.05f)]
     public ConfigEntry<float> HUDPlaneOffset { get; } = file.Create("UI", nameof(HUDPlaneOffset), -0.45f,
@@ -143,9 +143,6 @@ public class Config(string assemblyPath, ConfigFile file)
             "This setting configures the resolution scale of the game, lower values are more performant, but will make the game look worse.",
             new AcceptableValueRange<int>(5, 200)));
 
-    [ConfigDescriptor]
-    public ConfigEntry<bool> DynamicResolution { get; } = file.Create("Rendering", nameof(DynamicResolution), true,
-        "Lowers the rendered resolution (down to 70%) when the GPU cannot keep up with the headset's refresh rate, and raises it again when there is headroom.");
 
     [ConfigDescriptor]
     public ConfigEntry<bool> Vignette { get; } = file.Create("Rendering", nameof(Vignette), true,

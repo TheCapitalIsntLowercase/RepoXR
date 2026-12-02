@@ -61,6 +61,10 @@ internal static class Entrypoint
         overlayCamera.farClipPlane = 1000;
         overlayCamera.orthographic = false;
         overlayCamera.clearFlags = CameraClearFlags.Depth;
+        // UI only, stacked on a non-HDR, non-MSAA main camera: HDR + MSAA here cost an extra full-resolution
+        // render target and resolve per eye (about 3 ms of GPU time per frame on an RTX 4060)
+        overlayCamera.allowHDR = false;
+        overlayCamera.allowMSAA = false;
         overlayCamera.targetTexture = null;
         overlayCamera.nearClipPlane = 0.01f;
 
@@ -145,8 +149,6 @@ internal static class Entrypoint
 
         // Create persistent data manager
         new GameObject("Data Manager").AddComponent<DataManager>();
-
-        new GameObject("Dynamic Resolution").AddComponent<RepoXR.Rendering.DynamicResolution>();
 
         if (Plugin.Config.PlaytestRecording.Value)
             new GameObject("Playtest Recorder").AddComponent<PlaytestRecorder>();
