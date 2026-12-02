@@ -39,8 +39,11 @@ public class XRRayInteractorManager : MonoBehaviour
     {
         Instance = null;
 
-        UIPress(leftInteractor).performed -= LeftControllerPressed;
-        UIPress(rightInteractor).performed -= RightControllerPressed;
+        // The interactors can already be destroyed when the game quits
+        if (leftInteractor && leftInteractor.uiPressInput.inputActionReferencePerformed)
+            UIPress(leftInteractor).performed -= LeftControllerPressed;
+        if (rightInteractor && rightInteractor.uiPressInput.inputActionReferencePerformed)
+            UIPress(rightInteractor).performed -= RightControllerPressed;
     }
 
     private static InputAction UIPress(XRRayInteractor interactor) =>

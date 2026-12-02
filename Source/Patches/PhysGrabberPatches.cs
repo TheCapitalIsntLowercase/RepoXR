@@ -104,54 +104,44 @@ internal static class PhysGrabberPatches
     /// <summary>
     /// Make the object turning input use the controller inputs instead of mouse inputs
     /// </summary>
-    [HarmonyPatch(typeof(PhysGrabber), nameof(PhysGrabber.ObjectTurning))]
+    // R.E.P.O. 0.5 moved the rotate input out of ObjectTurning into ObjectTurnAccelerationGet
+    [HarmonyPatch(typeof(PhysGrabber), nameof(PhysGrabber.ObjectTurnAccelerationGet))]
     [HarmonyTranspiler]
     private static IEnumerable<CodeInstruction> ObjectTurningPatches(IEnumerable<CodeInstruction> instructions)
     {
         return new CodeMatcher(instructions)
-            // Use VR controls for rotation instead of mouse inputs
-            .MatchForward(false, new CodeMatch(OpCodes.Ldstr, "Mouse X"))
-            .RemoveInstructions(10)
-            .Insert(
-                // TESTER: Check these operands in Debug vs Release builds
-                new CodeInstruction(OpCodes.Ldloca_S, Plugin.GameDebugBuild ? 13 : 5), // Mouse X
-                new CodeInstruction(OpCodes.Ldloca_S, Plugin.GameDebugBuild ? 14 : 6), // Mouse Y
-                new CodeInstruction(OpCodes.Call, Method(typeof(PhysGrabberPatches), nameof(GetRotationInput)))
-            )
+            // Use VR controls for rotation instead of mouse/gamepad look input
+            .MatchForward(false,
+                new CodeMatch(OpCodes.Callvirt, Method(typeof(InputManager), nameof(InputManager.LookInputGet))))
+            .ThrowIfInvalid("LookInputGet not found in ObjectTurnAccelerationGet")
+            .Set(OpCodes.Call, ((LookInput)GetRotationInput).Method)
             .InstructionEnumeration();
     }
 
-    private static void GetRotationInput(out float x, out float y)
-    {
-        var input = Actions.Instance["Rotation"].ReadValue<Vector2>();
+    private delegate Vector2 LookInput(InputManager manager, out UnityEngine.InputSystem.InputDevice device, bool useStickTravel);
 
-        x = input.x;
-        y = input.y;
+    // A null device takes the game's mouse branch: aim sensitivity scaling and a +/-5 clamp, no per-frame delta scaling
+    private static Vector2 GetRotationInput(InputManager manager, out UnityEngine.InputSystem.InputDevice device, bool useStickTravel)
+    {
+        device = null!;
+        return Actions.Instance["Rotation"].ReadValue<Vector2>();
     }
 
     /// <summary>
     /// Allow a custom override to disable object turning
     /// </summary>
-    [HarmonyPatch(typeof(PhysGrabber), nameof(PhysGrabber.ObjectTurning))]
+    [HarmonyPatch(typeof(PhysGrabber), nameof(PhysGrabber.ObjectTurningInputUpdate))]
     [HarmonyTranspiler]
     private static IEnumerable<CodeInstruction> DisableTurningPatch(IEnumerable<CodeInstruction> instructions)
     {
-        var matcher = new CodeMatcher(instructions)
+        return new CodeMatcher(instructions)
             .MatchForward(false, new CodeMatch(OpCodes.Call, Method(typeof(SemiFunc), nameof(SemiFunc.InputHold))))
-            .Advance(1);
-
-        var jmp = matcher.Instruction;
-
-        matcher.Advance(1).InsertAndAdvance(
-            new CodeInstruction(OpCodes.Call, PropertyGetter(typeof(VRSession), nameof(VRSession.Instance))),
-            new CodeInstruction(OpCodes.Callvirt, PropertyGetter(typeof(VRSession), nameof(VRSession.Player))),
-            new CodeInstruction(OpCodes.Ldfld, Field(typeof(VRPlayer), nameof(VRPlayer.disableRotateTimer))),
-            new CodeInstruction(OpCodes.Ldc_R4, 0f),
-            new CodeInstruction(OpCodes.Bgt_Un_S, jmp.operand)
-        );
-
-        return matcher
+            .ThrowIfInvalid("InputHold not found in ObjectTurningInputUpdate")
+            .Set(OpCodes.Call, ((Func<InputKey, bool>)RotateHeld).Method)
             .InstructionEnumeration();
+
+        static bool RotateHeld(InputKey key) =>
+            SemiFunc.InputHold(key) && VRSession.Instance.Player.disableRotateTimer <= 0;
     }
 
     /// <summary>
@@ -174,7 +164,8 @@ internal static class PhysGrabberPatches
     /// <summary>
     /// Make sure the force grab timer also works in VR, where the grab key is the same as the "take from inventory" key
     /// </summary>
-    [HarmonyPatch(typeof(PhysGrabber), nameof(PhysGrabber.Update))]
+    // R.E.P.O. 0.5 moved the toggle-grab release check out of Update
+    [HarmonyPatch(typeof(PhysGrabber), nameof(PhysGrabber.GrabInputActiveGet))]
     [HarmonyTranspiler]
     private static IEnumerable<CodeInstruction> ForceHoldPatch(IEnumerable<CodeInstruction> instructions)
     {
@@ -182,6 +173,7 @@ internal static class PhysGrabberPatches
             .MatchForward(false,
                 new CodeMatch(OpCodes.Ldfld,
                     Field(typeof(GameplayManager), nameof(GameplayManager.itemUnequipAutoHold))))
+            .ThrowIfInvalid("itemUnequipAutoHold not found")
             .Advance(-2)
             .InsertAndAdvance(
                 new CodeInstruction(OpCodes.Ldarg_0),
@@ -233,7 +225,9 @@ internal static class PhysGrabberUniversalPatches
     }
 
     /// <summary>
-    /// Make our tumble climb follow our hand rotation instead of the camera rotation
+    /// Make our tumble climb swing start from the hand instead of the camera.
+    /// R.E.P.O. 0.5 steers the climb toward the puller point, which the Update and RayCheck patches already place
+    /// along the hand, so only the swing start transform is left to patch.
     /// </summary>
     [HarmonyPatch(typeof(PhysGrabber), nameof(PhysGrabber.GrabStateClimb))]
     [HarmonyTranspiler]
@@ -241,25 +235,10 @@ internal static class PhysGrabberUniversalPatches
     {
         return new CodeMatcher(instructions)
             .MatchForward(false,
-                new CodeMatch(OpCodes.Call, Method(typeof(Quaternion), nameof(Quaternion.Angle), [typeof(Quaternion), typeof(Quaternion)])))
-            .Advance(-5)
-            .SetAndAdvance(OpCodes.Call, ((Func<PhysGrabber, Quaternion>)GetRotation).Method)
-            .RemoveInstruction()
+                new CodeMatch(OpCodes.Callvirt,
+                    Method(typeof(PlayerLocalCamera), nameof(PlayerLocalCamera.GetOverrideTransform))))
+            .ThrowIfInvalid("GetOverrideTransform not found in GrabStateClimb")
+            .Set(OpCodes.Call, PlayerLocalCameraExtensions.GetHandOverrideTransformMethod)
             .InstructionEnumeration();
-
-        static Quaternion GetRotation(PhysGrabber grabber)
-        {
-            if (grabber.playerAvatar.isLocal)
-                return VRSession.InVR
-                    ? VRSession.Instance.Player.MainHand.rotation * Quaternion.Euler(0, 180, 0)
-                    : grabber.climbStickTransform.rotation;
-
-            if (!NetworkSystem.instance)
-                return grabber.climbStickTransform.rotation;
-
-            return NetworkSystem.instance.GetNetworkPlayer(grabber.playerAvatar, out var networkPlayer)
-                ? networkPlayer.PrimaryHand.rotation * Quaternion.Euler(0, 180, 0)
-                : grabber.climbStickTransform.rotation;
-        }
     }
 }

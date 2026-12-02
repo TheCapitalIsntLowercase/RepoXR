@@ -211,7 +211,7 @@ void CheckClass(Type type, string? dependency)
     void CheckTranspiler(string name, MethodInfo patch, MethodBase original, string target)
     {
         var before = PatchProcessor.GetOriginalInstructions(original, out var generator);
-        var input = before.Select(c => c.Clone()).ToList();
+        var input = before.Select(c => new CodeInstruction(c)).ToList(); // copy ctor keeps labels and blocks; Clone() drops them
 
         var callArgs = patch.GetParameters().Select(p => p.ParameterType switch
         {
@@ -223,12 +223,119 @@ void CheckClass(Type type, string? dependency)
 
         // Materialize: most transpilers are lazy iterators and only fail while being enumerated
         var after = ((IEnumerable<CodeInstruction>)patch.Invoke(null, callArgs)!).ToList();
+        if (Environment.GetEnvironmentVariable("PATCHCHECK_DUMP") == name)
+            for (var k = 0; k < after.Count; k++) Console.Error.WriteLine($"#{k} {after[k]}");
 
         var same = after.Count == before.Count &&
                    after.Zip(before).All(x => x.First.opcode == x.Second.opcode && Equals(x.First.operand, x.Second.operand));
 
+        // Invalid IL only fails at JIT time in the game, so simulate the evaluation stack here.
+        // The original IL must pass too, otherwise the simulator itself is wrong.
+        if (StackError(before, original) is { } selfCheck)
+        {
+            Add(Status.Unverified, name, "Transpiler", target, "stack check unsupported on original IL: " + selfCheck);
+            return;
+        }
+
+        if (StackError(after, original) is { } error)
+        {
+            Add(Status.Broken, name, "Transpiler", target, "invalid IL: " + error);
+            return;
+        }
+
         Add(same ? Status.NoEffect : Status.Ok, name, "Transpiler", target, same ? "output identical to original IL" : $"{before.Count} -> {after.Count} instructions");
     }
+}
+
+// Returns the first stack-depth error (underflow, mismatched depths at a join, non-empty stack at ret), or null.
+static string? StackError(List<CodeInstruction> code, MethodBase method)
+{
+    var labelAt = new Dictionary<System.Reflection.Emit.Label, int>();
+    for (var i = 0; i < code.Count; i++)
+        foreach (var label in code[i].labels)
+            labelAt[label] = i;
+
+    var depth = new int?[code.Count];
+    var work = new Stack<int>();
+
+    string? Flow(int to, int d, int from)
+    {
+        if (to >= code.Count) return $"falls off the end after #{from}";
+        if (depth[to] is { } known)
+            return known == d ? null : $"#{to} {code[to]} reached with stack {known} and {d} (from #{from})";
+        depth[to] = d;
+        work.Push(to);
+        return null;
+    }
+
+    if (Flow(0, 0, 0) is { } startError) return startError;
+
+    // Handler entry depths: catch/filter start with the exception object
+    for (var i = 0; i < code.Count; i++)
+        foreach (var block in code[i].blocks)
+        {
+            var d = block.blockType switch
+            {
+                ExceptionBlockType.BeginCatchBlock or ExceptionBlockType.BeginExceptFilterBlock => 1,
+                ExceptionBlockType.BeginFinallyBlock or ExceptionBlockType.BeginFaultBlock => 0,
+                _ => -1
+            };
+            if (d >= 0 && Flow(i, d, i) is { } e) return e;
+        }
+
+    while (work.Count > 0)
+    {
+        var i = work.Pop();
+        var ins = code[i];
+        var op = ins.opcode;
+        var d = depth[i]!.Value;
+
+        int pops, pushes;
+        if (op.FlowControl == System.Reflection.Emit.FlowControl.Return)
+        {
+            pops = method is MethodInfo { ReturnType: var rt } && rt != typeof(void) ? 1 : 0;
+            pushes = 0;
+            if (d != pops) return $"#{i} ret with stack {d}, expected {pops}";
+        }
+        else if (op.StackBehaviourPop == System.Reflection.Emit.StackBehaviour.Varpop ||
+                 op.StackBehaviourPush == System.Reflection.Emit.StackBehaviour.Varpush)
+        {
+            if (ins.operand is not MethodBase callee) return $"#{i} {ins} has no method operand";
+            pops = callee.GetParameters().Length + (op == System.Reflection.Emit.OpCodes.Newobj || callee.IsStatic ? 0 : 1);
+            pushes = op == System.Reflection.Emit.OpCodes.Newobj || callee is MethodInfo { ReturnType: var r } && r != typeof(void) ? 1 : 0;
+        }
+        else
+        {
+            pops = op.StackBehaviourPop == System.Reflection.Emit.StackBehaviour.Pop0 ? 0 : op.StackBehaviourPop.ToString().Split('_').Length;
+            pushes = op.StackBehaviourPush == System.Reflection.Emit.StackBehaviour.Push0 ? 0 : op.StackBehaviourPush.ToString().Split('_').Length;
+        }
+
+        if (d < pops) return $"#{i} {ins} needs {pops} stack values, has {d}";
+        var next = d - pops + pushes;
+
+        // leave and endfinally empty the stack
+        if (op == System.Reflection.Emit.OpCodes.Leave || op == System.Reflection.Emit.OpCodes.Leave_S)
+            next = 0;
+
+        var targets = ins.operand switch
+        {
+            System.Reflection.Emit.Label l => [l],
+            System.Reflection.Emit.Label[] ls => ls,
+            _ => Array.Empty<System.Reflection.Emit.Label>()
+        };
+        foreach (var t in targets)
+        {
+            if (!labelAt.TryGetValue(t, out var to)) return $"#{i} {ins} jumps to a label that is not in the method";
+            if (Flow(to, next, i) is { } e) return e;
+        }
+
+        var flow = op.FlowControl;
+        var stops = flow is System.Reflection.Emit.FlowControl.Branch or System.Reflection.Emit.FlowControl.Return or System.Reflection.Emit.FlowControl.Throw ||
+                    op == System.Reflection.Emit.OpCodes.Endfinally;
+        if (!stops && Flow(i + 1, next, i) is { } fe) return fe;
+    }
+
+    return null;
 }
 
 static MethodBase? Resolve(HarmonyMethod info)

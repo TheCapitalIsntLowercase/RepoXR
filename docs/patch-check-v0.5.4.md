@@ -6,10 +6,10 @@
 
 | Status | Count |
 |---|---|
-| Broken | 7 |
+| Broken | 5 |
 | NoEffect | 9 |
-| Unverified | 5 |
-| Ok | 228 |
+| Unverified | 6 |
+| Ok | 229 |
 
 | Status | Patch | Kind | Target | Detail |
 |---|---|---|---|---|
@@ -17,8 +17,6 @@
 | Broken | `ItemVehiclePatches.ApplyVehicleDriftPatch` | Transpiler | `ItemVehicle.ApplyVehicleDrift` | Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index') |
 | Broken | `ItemVehiclePatches.ApplyVehicleSteeringPatch` | Transpiler | `ItemVehicle.ApplyVehicleSteering` | Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index') |
 | Broken | `ItemVehiclePatches.UpdateSteeringPatch` | Transpiler | `ItemVehicle.UpdateSteering` | Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index') |
-| Broken | `PhysGrabberPatches.DisableTurningPatch` | Transpiler | `PhysGrabber.ObjectTurning` | Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index') |
-| Broken | `PhysGrabberPatches.ObjectTurningPatches` | Transpiler | `PhysGrabber.ObjectTurning` | Offset and length were out of bounds for the array or count is greater than the number of elements from index to the end of the source collection. |
 | Broken | `ValuableArcticSnowBikePatches.BikeHandSteeringPatch` | Transpiler | `ValuableArcticSnowBike.UpdateSteering` | Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index') |
 | NoEffect | `InputPatches.MenuElementSliderPlayerMicGainSteamMouseInputs` | Transpiler | `MenuElementSliderPlayerMicGainSteam.Update` | output identical to original IL |
 | NoEffect | `InputPatches.PatchHoverLogicMouseInputs` | Transpiler | `MenuButton.HoverLogic` | output identical to original IL |
@@ -30,6 +28,7 @@
 | NoEffect | `InputPatches.PatchMenuSliderUpdateMouseInputs` | Transpiler | `MenuSlider.Update` | output identical to original IL |
 | NoEffect | `ItemVehiclePatches.ApplyVehicleMovementPatch` | Transpiler | `ItemVehicle.ApplyVehicleMovement` | output identical to original IL |
 | Unverified | `CosmeticPatches.InstantiateCosmeticVRPatch` | Transpiler | `PlayerCosmetics.SetupCosmeticsLogic` | needs game runtime: ECall methods must be packaged into a system module. |
+| Unverified | `EnemyOnScreenPatches.LogicPatch` | Transpiler | `EnemyOnScreen.Logic [Enumerator]` | stack check unsupported on original IL: #261 ret with stack 0, expected 1 |
 | Unverified | `InventoryPatches.MinimumScaleEquip` | Transpiler | `ItemEquippable.AnimateEquip [Enumerator]` | needs game runtime: ECall methods must be packaged into a system module. |
 | Unverified | `InventoryPatches.UnequipGrabImmediately` | Transpiler | `ItemEquippable.AnimateUnequip [Enumerator]` | needs game runtime: ECall methods must be packaged into a system module. |
 | Unverified | `TutorialPatches.SwitchPagePatch` | Transpiler | `TutorialUI.SwitchPage [Enumerator]` | needs game runtime: ECall methods must be packaged into a system module. |
@@ -78,7 +77,6 @@
 | Ok | `EnemyCeilingEyePatches.EyeAttachHapticFeedback` | Postfix | `EnemyCeilingEye.Update` |  |
 | Ok | `EnemyCeilingEyePatches.SetCameraSoftRotationPatch` | Transpiler | `EnemyCeilingEye.Update` | 171 -> 183 instructions |
 | Ok | `EnemyHeartHuggerPatches.LookAtPatch` | Transpiler | `EnemyHeartHugger.JumpScareAtChompStartForceLookAtHead` | 74 -> 77 instructions |
-| Ok | `EnemyOnScreenPatches.LogicPatch` | Transpiler | `EnemyOnScreen.Logic [Enumerator]` | 276 -> 276 instructions |
 | Ok | `EnemyOoglyPatches.LookAtPatch` | Transpiler | `EnemyOogly.UpdateEvilEyesTimer` | 36 -> 39 instructions |
 | Ok | `EnemySlowMouthPatches.PukeHaptics` | Postfix | `EnemySlowMouthAttached.StatePuke` |  |
 | Ok | `EnemySpinnyPatches.OverrideVRCameraAim` | Prefix | `EnemySpinny.OverrideTargetPlayerCameraAim` |  |
@@ -169,14 +167,16 @@
 | Ok | `PauseMenuPatches.OnPageOpen` | Prefix | `MenuManager.PageOpen` |  |
 | Ok | `PauseMenuPatches.OnSelfDestruct` | Prefix | `MenuPageEsc.ButtonEventSelfDestruct` |  |
 | Ok | `PauseMenuPatches.OnStartOutro` | Postfix | `GameDirector.OutroStart` |  |
-| Ok | `PhysGrabberPatches.ForceHoldPatch` | Transpiler | `PhysGrabber.Update` | 478 -> 481 instructions |
+| Ok | `PhysGrabberPatches.DisableTurningPatch` | Transpiler | `PhysGrabber.ObjectTurningInputUpdate` | 80 -> 80 instructions |
+| Ok | `PhysGrabberPatches.ForceHoldPatch` | Transpiler | `PhysGrabber.GrabInputActiveGet` | 84 -> 87 instructions |
 | Ok | `PhysGrabberPatches.HapticFeedbackPatch` | Postfix | `PhysGrabber.Update` |  |
+| Ok | `PhysGrabberPatches.ObjectTurningPatches` | Transpiler | `PhysGrabber.ObjectTurnAccelerationGet` | 117 -> 117 instructions |
 | Ok | `PhysGrabberPatches.OnReleaseObject` | Prefix | `PhysGrabber.ReleaseObject` |  |
 | Ok | `PhysGrabberPatches.PushPullSlowdownPatch` | Transpiler | `PhysGrabber.Update` | 478 -> 484 instructions |
 | Ok | `PhysGrabberPatches.RayCheckPatches` | Transpiler | `PhysGrabber.RayCheck` | 405 -> 405 instructions |
 | Ok | `PhysGrabberPatches.UpdatePatches` | Transpiler | `PhysGrabber.Update` | 478 -> 478 instructions |
 | Ok | `PhysGrabberUniversalPatches.GrabFromHandPatch` | Transpiler | `PhysGrabber.StartGrabbingPhysObject` | 432 -> 432 instructions |
-| Ok | `PhysGrabberUniversalPatches.HandBasedTumbleClimbPatch` | Transpiler | `PhysGrabber.GrabStateClimb` | 306 -> 305 instructions |
+| Ok | `PhysGrabberUniversalPatches.HandBasedTumbleClimbPatch` | Transpiler | `PhysGrabber.GrabStateClimb` | 306 -> 306 instructions |
 | Ok | `PhysGrabberUniversalPatches.ObjectTurningPatches` | Transpiler | `PhysGrabber.ObjectTurning` | 322 -> 322 instructions |
 | Ok | `PhysGrabObjectPatches.HandRelativeCartCannonPatch` | Transpiler | `ItemCartCannonMain.GrabLogic` | 255 -> 255 instructions |
 | Ok | `PhysGrabObjectPatches.HandRelativeCartPatch` | Transpiler | `PhysGrabCart.CartSteer` | 353 -> 353 instructions |

@@ -24,7 +24,8 @@ The rest compiles, but Harmony targets are bound by name at runtime, so compilin
 ## Patch check
 
 `tools/PatchCheck` loads the built `RepoXR.dll` next to the game's assemblies, resolves every Harmony target, checks injected
-parameters, and runs every transpiler on the game's real IL. Full output: [patch-check-v0.5.4.md](patch-check-v0.5.4.md).
+parameters, runs every transpiler on the game's real IL, and simulates the evaluation stack of the result (a transpiler whose
+match fails can still emit IL that only fails at JIT time in the game). Full output: [patch-check-v0.5.4.md](patch-check-v0.5.4.md).
 
 254 patch methods: **215 OK, 11 GONE, 14 BROKEN, 9 NO-EFFECT, 5 UNVERIFIED**.
 
@@ -35,13 +36,14 @@ parameters, and runs every transpiler on the game's real IL. Full output: [patch
 | MOVED (overload) | `CameraEffectsPatches.DisableShakeMenu`, `MapToolPatches.NoShakePatch` | `CameraShake.Shake` gained `(float, float, float _rumbleMultiplier)` | Pin argument types |
 | MOVED (overload) | `InputPatches.InputToggleGet` | `InputToggleGet(InputKey, string scheme)` added | Pin argument types |
 | MOVED (overload) | `EnemyCeilingEyePatches.SetCameraSoftRotationPatch`, `EnemyHeartHuggerPatches.LookAtPatch`, `ItemGumballPatches.LookAtPatch` | `CameraAim.AimTargetSoftSet` gained a `SoftFollowOptions?` overload | Pin argument types in the transpiler matches |
-| MOVED (Unity 6) | `PhysGrabberUniversalPatches.HandBasedTumbleClimbPatch` | `Quaternion.Angle` lookup ambiguous in Unity 6 | Pin argument types |
+| MOVED (Unity 6) | `PhysGrabberUniversalPatches.HandBasedTumbleClimbPatch` | `Quaternion.Angle` moved to `ClimbTargetUpdate`; climb now steers toward the hand-placed puller | Done: patch only the swing-start transform |
 | MOVED (rename) | `InputPatches.InputDisplayGetString` | Parameters renamed to `_action`, `_index` | Rename injected parameters |
 | MOVED | `InputPatches.NoUnderlinePatch` | `InputDisplayReplaceTags` no longer returns from `InputManager` (tags moved, see `SemiFunc`/`InputGlyphs`) | Retarget |
+| MOVED | `PhysGrabberPatches.ForceHoldPatch` | Toggle-grab release moved from `Update` to `GrabInputActiveGet`; at runtime the failed match made invalid IL that disabled every `PhysGrabberPatches` patch | Done: retargeted |
 | MOVED | `PostProcessingPatches.PostProcessingPatch` | `Start` merged into `Awake` | Retarget to `Awake` |
 | MOVED | `MenuPageSavesPatches` (2), `MenuTextInputPatches` (4) | Rename/create/search pages replaced by `MenuPagePopUpTextInput` | Rewrite against the popup |
 | GONE | `PasswordMenuPatches.TextCursorPatch` | `MenuPagePassword.PasswordTextSet` removed | Rewrite |
-| REWRITE (IL changed) | `PhysGrabberPatches.DisableTurningPatch`, `ObjectTurningPatches` | `ObjectTurning` split into `ObjectTurnAccelerationGet` / `ObjectTurningInputUpdate` / `ObjectTurningGridUpdate` | Re-implement on the new methods |
+| REWRITE (IL changed) | `PhysGrabberPatches.DisableTurningPatch`, `ObjectTurningPatches` | `ObjectTurning` split into `ObjectTurnAccelerationGet` / `ObjectTurningInputUpdate` / `ObjectTurningGridUpdate` | Done: retargeted to the new methods |
 | REWRITE (IL changed) | `ItemVehiclePatches` drift/steering/updateSteering, `ValuableArcticSnowBikePatches.BikeHandSteeringPatch` | Vehicle code reworked | Re-implement |
 | REWRITE (IL changed) | `DebugPatches.InjectVRTextPatch` | Debug UI changed | Low priority |
 | NO-EFFECT | 8 `InputPatches.*MouseInputs` / `PatchMenuElementSaveFile` | Menus click through `InputKey.UIClick` instead of the mouse button | Drive `UIClick` from VR, drop these transpilers |

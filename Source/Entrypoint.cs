@@ -52,7 +52,6 @@ internal static class Entrypoint
 
         // Add tracking to camera
         mainCamera.gameObject.AddComponent<VRCameraTracker>();
-        mainCamera.gameObject.AddComponent<TrackingDiagnostics>();
 
         // Parent overlay to main camera
         overlayCamera.transform.SetParent(mainCamera.transform, false);
