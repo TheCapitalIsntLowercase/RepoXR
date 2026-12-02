@@ -60,6 +60,12 @@ public class Config(string assemblyPath, ConfigFile file)
 
     // UI configuration
 
+    [ConfigDescriptor(customName: "HUD Position", enumDisableBar: true)]
+    public ConfigEntry<HUDModeOption> HUDMode { get; } = file.Create("UI", nameof(HUDMode), HUDModeOption.Wrist,
+        new ConfigDescription(
+            "Where health, energy and haul are shown. Wrist: on the off-hand wrist, visible when you look at it. Belt: a plane at waist height that rises when you look down.",
+            new AcceptableValueEnum<HUDModeOption>()));
+
     [ConfigDescriptor(customName: "HUD Height", pointerSize: 0.01f, stepSize: 0.05f)]
     public ConfigEntry<float> HUDPlaneOffset { get; } = file.Create("UI", nameof(HUDPlaneOffset), -0.45f,
         new ConfigDescription("The default height offset for the HUD", new AcceptableValueRange<float>(-1f, 0.5f)));
@@ -223,6 +229,12 @@ public class Config(string assemblyPath, ConfigFile file)
         Off,
         Reduced,
         All
+    }
+
+    public enum HUDModeOption
+    {
+        Wrist,
+        Belt
     }
 
     public enum TurnProviderOption

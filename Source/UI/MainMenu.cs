@@ -77,6 +77,36 @@ public class MainMenu : MonoBehaviour
         selection.transform.parent.parent = selection.transform.parent.parent.parent;
     }
 
+    private bool marketingLogged;
+
+    /// <summary>
+    /// The 0.5 marketing popup scales in from zero. Text meshes built at that scale on a world space canvas keep a
+    /// broken SDF scale and draw every glyph as a solid block, so rebuild them while the popup is shown.
+    /// </summary>
+    private void LateUpdate()
+    {
+        if (!MenuPageMain.instance)
+            return;
+
+        foreach (var text in new[] { MenuPageMain.instance.marketingTitleText, MenuPageMain.instance.marketingMessageText })
+        {
+            if (!text || !text.isActiveAndEnabled)
+                continue;
+
+            text.ForceMeshUpdate();
+
+            if (marketingLogged || text != MenuPageMain.instance.marketingMessageText)
+                continue;
+
+            // shortcut: one-off diagnostic until the popup is confirmed readable in the headset, then remove
+            marketingLogged = true;
+            var material = text.fontSharedMaterial;
+            Logger.LogDebug($"[MarketingPopup] font={text.font?.name} material={material?.name} " +
+                            $"shader={material?.shader.name} atlas={(material && material.mainTexture ? material.mainTexture.name : "none")} " +
+                            $"lossyScale={text.transform.lossyScale}");
+        }
+    }
+
     private void SetupControllers()
     {
         mainCamera.transform.parent.gameObject.AddComponent<XRRayInteractorManager>();

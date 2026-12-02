@@ -231,5 +231,7 @@ public class GameHud : MonoBehaviour
         energy.SetUIAnchoredPosition(new Vector2(30, -30));
         upgrades.SetUIAnchoredPosition(new Vector2(50, 50));
         level.SetUIAnchoredPosition(new Vector2(50, 50));
+
+        VRSession.Instance.Player.Rig.infoHud.gameObject.AddComponent<WristHud>();
     }
 }
