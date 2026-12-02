@@ -20,7 +20,7 @@ public class Plugin : BaseUnityPlugin
 {
     public const string PLUGIN_GUID = "io.daxcess.repoxr";
     public const string PLUGIN_NAME = "RepoXR";
-    public const string PLUGIN_VERSION = "1.2.3";
+    public const string PLUGIN_VERSION = "1.3.0";
 
     public const string SUPPORTED_GAME_VERSION = "v0.5.4";
 
@@ -188,15 +188,15 @@ public class Plugin : BaseUnityPlugin
 #if RELEASE
     private void LoadDebugSymbols()
     {
-        // This URL automatically downloads the symbols from this version's GitHub release
-        const string debugSymbolsPath = $"https://repoxr.daxcess.io/api/symbols/{PLUGIN_VERSION}";
-
         if (!Config.ExtendedDebugging.Value)
             return;
 
+        // Symbols ship next to the DLL (RepoXR.pdb). The upstream symbol server only has upstream builds.
+        var symbols = System.IO.Path.ChangeExtension(Assembly.GetExecutingAssembly().Location, ".pdb");
+
         try
         {
-            Mono.LoadSymbolsForAssembly(Assembly.GetExecutingAssembly(), debugSymbolsPath);
+            Mono.LoadSymbolsForAssembly(Assembly.GetExecutingAssembly(), new Uri(symbols).AbsoluteUri);
         }
         catch
         {

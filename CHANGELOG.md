@@ -1,3 +1,31 @@
+# 1.3.0
+
+First release of the Unity 6 port (fork of RepoXR 1.2.3), for R.E.P.O. v0.5.4. Published on Thunderstore as
+`repoxrbutitsfixedandtheresaterminal`.
+
+**Port**:
+- Builds against the game's own Unity 6 assemblies; assets, Addressables (binary catalog) and the OpenXR runtime rebuilt
+  in Unity 6000.3.28f1
+- Fixed VR menus (trigger clicks, pointers), frozen head/hand tracking after a scene change, hand grabbing, push/pull,
+  object turning, climbing, vehicle steering and the snow bike on 0.5.4
+- Offline patch checker (`tools/PatchCheck`) so a game update shows what broke before launching
+
+**Additions**:
+- Wrist terminal: health, energy, goal and haul on a device strapped to your off-hand arm, with the live map when you
+  look at it (UI > HUD Position: Terminal, Wrist or Belt)
+- Grab and map Hold/Toggle settings, motion blur and film grain settings (off by default in VR)
+
+**Performance** (RTX 4060, Steam Frame, 2480x2480 per eye, Ultra):
+- GPU time per frame 10.6 ms -> 4.8 ms on average, worst view 12.1 ms -> 8.0 ms
+- UI overlay camera no longer renders with HDR + MSAA; the "on top" camera is drawn by the main camera instead of a
+  second pass per eye (this also stops held items and arms showing through walls)
+- Calmer grab haptics (one pulse instead of a constant buzz)
+
+**Fixes**:
+- The Interface settings page was empty
+- Map holster can be set to hip or shoulder
+- Debug symbols load from the RepoXR.pdb shipped with the mod
+
 # 1.2.3
 
 **Changes**:

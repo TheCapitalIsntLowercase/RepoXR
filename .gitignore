@@ -13,3 +13,5 @@ tools/**/obj/
 /deps/
 /assets-out/
 /assets-build.log
+
+thunderstore/build/
