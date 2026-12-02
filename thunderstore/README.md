@@ -10,6 +10,18 @@ multiplayer support are theirs. Please don't take bugs in this fork to DaXcess o
 
 > Uninstall **DaXcess-RepoXR** before installing this. Both use the same plugin ID and only one of them can load.
 
+## Gallery
+
+![me when 90fps](https://raw.githubusercontent.com/TheCapitalIsntLowercase/RepoXR/port/v0.5.4/thunderstore/gallery/1-me-when-90fps.png)
+
+![stonks](https://raw.githubusercontent.com/TheCapitalIsntLowercase/RepoXR/port/v0.5.4/thunderstore/gallery/2-stonks.png)
+
+![its on ur arm](https://raw.githubusercontent.com/TheCapitalIsntLowercase/RepoXR/port/v0.5.4/thunderstore/gallery/3-its-on-ur-arm.png)
+
+![actual footage](https://raw.githubusercontent.com/TheCapitalIsntLowercase/RepoXR/port/v0.5.4/thunderstore/gallery/4-actual-footage.png)
+
+![patch notes](https://raw.githubusercontent.com/TheCapitalIsntLowercase/RepoXR/port/v0.5.4/thunderstore/gallery/5-patch-notes.png)
+
 ## What's different from RepoXR 1.2.3
 
 **It works on v0.5.4.** The original crashes on boot on 0.5 (the OpenXR plugin and asset catalog were built for Unity
@@ -63,7 +75,8 @@ If something breaks, grab `BepInEx/LogOutput.log` from your profile and attach i
 
 ## Credits
 
-- **DaXcess** for RepoXR, the asset project and FixPluginTypesSerialization. This fork wouldn't exist without it.
+- **DaXcess** for RepoXR, the asset project and FixPluginTypesSerialization. This fork wouldn't exist without it. The
+  icon is their original RepoXR icon (from the GPL repo) with my MS Paint crimes on top.
 - **alexjs-dev** for their 0.5.4 port notes; the scene loading fix here is based on that write-up.
 - **crimecock** and **largoz**, whose 0.5 forks I used as a reference for what changed in the game.
 - **semiwork** for R.E.P.O. Not affiliated with or endorsed by them.
